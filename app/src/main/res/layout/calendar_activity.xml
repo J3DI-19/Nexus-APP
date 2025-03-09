@@ -104,6 +104,6 @@
             android:layout_marginTop="20dp"
             android:backgroundTint="@android:color/darker_gray"
             android:text="@string/submit"
-            android:textColor="@android:color/white" />
+            android:textColor="@color/black" />
     </LinearLayout>
 </RelativeLayout>

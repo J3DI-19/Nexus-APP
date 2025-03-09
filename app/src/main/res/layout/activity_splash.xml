@@ -46,7 +46,7 @@
             android:layout_marginTop="20dp"
             android:backgroundTint="@color/grey"
             android:text="@string/start_link"
-            android:textColor="@color/white" />
+            android:textColor="@color/black" />
     </LinearLayout>
 
 </RelativeLayout>

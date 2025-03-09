@@ -9,11 +9,11 @@
         android:id="@+id/sortButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Sort by Priority"
-        android:backgroundTint="@android:color/darker_gray"
-        android:textColor="@android:color/white"
         android:layout_alignParentEnd="true"
-        android:layout_margin="16dp"/>
+        android:layout_margin="16dp"
+        android:backgroundTint="@android:color/darker_gray"
+        android:text="Sort by Priority"
+        android:textColor="@color/black" />
 
     <!-- List of Tasks/Events -->
     <ListView
