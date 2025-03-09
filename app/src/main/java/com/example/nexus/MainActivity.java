@@ -46,16 +46,16 @@ public class MainActivity extends AppCompatActivity {
 //        });
 
         // Quick Add Button Click
-//        quickAddButton.setOnClickListener(v -> {
-//            Intent intent = new Intent(MainActivity.this, QuickAddActivity.class);
-//            startActivity(intent);
-//        });
+        quickAddButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, QuickAddActivity.class);
+            startActivity(intent);
+        });
 
         // Upcoming Button Click (Highlighted)
-//        upcomingButton.setOnClickListener(v -> {
-//            Intent intent = new Intent(MainActivity.this, UpcomingActivity.class);
-//            startActivity(intent);
-//        });
+        upcomingButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, UpcomingActivity.class);
+            startActivity(intent);
+        });
 
         // Settings Button Click
         settingsButton.setOnClickListener(v -> {
