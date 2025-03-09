@@ -9,6 +9,6 @@
     <color name="calendar_bg">#161616</color>
     <color name="calendar_text">#F5F5F5</color>
     <color name="calendar_weekdays">#D6D6D6</color>
-    <color name="calendar_highlight">#0045CE</color>
+    <color name="calendar_highlight">#76777D</color>
     <color name="calendar_selected_date">#FFAA33</color>
 </resources>
