@@ -27,6 +27,15 @@
     <string name="description">Description</string>
     <string name="priority">Priority</string>
     <string name="submit">Submit</string>
+    <string name="enter_date_yyyy_mm_dd">Enter Date (YYYY-MM-DD)</string>
+    <string name="yyyy_mm_dd">YYYY-MM-DD</string>
+    <string name="is_it_a_task_or_event_quick">Is it a Task or Event?</string>
+    <string name="task_quick">Task</string>
+    <string name="event_quick">Event</string>
+    <string name="title_quick">Title</string>
+    <string name="description_quick">Description</string>
+    <string name="priority_quick">Priority</string>
+    <string name="submit_quick">Submit</string>
     <string-array name="priority_options">
         <item>Low</item>
         <item>Medium</item>
