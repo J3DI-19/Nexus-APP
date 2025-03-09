@@ -2,65 +2,65 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/black">
+    android:background="@color/calendar_bg">
 
     <!-- Form Layout -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
         android:orientation="vertical"
-        android:padding="16dp"
-        android:layout_centerInParent="true">
+        android:padding="16dp">
 
         <!-- Date Input -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
             android:text="@string/enter_date_yyyy_mm_dd"
             android:textColor="@android:color/white"
-            android:textSize="18sp"
-            android:layout_marginBottom="8dp"/>
+            android:textSize="18sp" />
 
         <EditText
             android:id="@+id/dateInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/yyyy_mm_dd"
-            android:textColorHint="@android:color/darker_gray"
-            android:textColor="@android:color/white"
             android:backgroundTint="@android:color/darker_gray"
+            android:hint="@string/yyyy_mm_dd"
             android:inputType="date"
-            android:padding="10dp"/>
+            android:padding="10dp"
+            android:textColor="@android:color/white"
+            android:textColorHint="@android:color/darker_gray" />
 
         <!-- Task or Event Selection -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="@string/is_it_a_task_or_event_quick"
             android:textColor="@android:color/white"
-            android:textSize="18sp"
-            android:layout_marginTop="16dp"/>
+            android:textSize="18sp" />
 
         <RadioGroup
             android:id="@+id/typeGroup"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="10dp">
+            android:layout_marginBottom="10dp"
+            android:orientation="horizontal">
 
             <RadioButton
                 android:id="@+id/radioTask"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/task_quick"
-                android:textColor="@android:color/white"/>
+                android:textColor="@android:color/white" />
 
             <RadioButton
                 android:id="@+id/radioEvent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/event_quick"
-                android:textColor="@android:color/white"/>
+                android:textColor="@android:color/white" />
         </RadioGroup>
 
         <!-- Title Input -->
@@ -68,49 +68,49 @@
             android:id="@+id/titleInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/title_quick"
-            android:textColorHint="@android:color/darker_gray"
-            android:textColor="@android:color/white"
             android:backgroundTint="@android:color/darker_gray"
-            android:padding="10dp"/>
+            android:hint="@string/title_quick"
+            android:padding="10dp"
+            android:textColor="@android:color/white"
+            android:textColorHint="@android:color/darker_gray" />
 
         <!-- Description Input -->
         <EditText
             android:id="@+id/descriptionInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/description_quick"
-            android:textColorHint="@android:color/darker_gray"
-            android:textColor="@android:color/white"
             android:backgroundTint="@android:color/darker_gray"
-            android:padding="10dp"/>
+            android:hint="@string/description_quick"
+            android:padding="10dp"
+            android:textColor="@android:color/white"
+            android:textColorHint="@android:color/darker_gray" />
 
         <!-- Priority Label -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="@string/priority_quick"
             android:textColor="@android:color/white"
-            android:textSize="18sp"
-            android:layout_marginTop="8dp"/>
+            android:textSize="18sp" />
 
         <!-- Priority Selection (Spinner) -->
         <Spinner
             android:id="@+id/prioritySpinner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:backgroundTint="@android:color/darker_gray"
-            android:layout_marginBottom="10dp"/>
+            android:layout_marginBottom="10dp"
+            android:backgroundTint="@android:color/darker_gray" />
 
         <!-- Submit Button -->
         <Button
             android:id="@+id/submitButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/submit_quick"
-            android:backgroundTint="@android:color/darker_gray"
-            android:textColor="@android:color/white"
             android:layout_gravity="center"
-            android:layout_marginTop="20dp"/>
+            android:layout_marginTop="20dp"
+            android:backgroundTint="@android:color/darker_gray"
+            android:text="@string/submit_quick"
+            android:textColor="@android:color/white" />
     </LinearLayout>
 </RelativeLayout>

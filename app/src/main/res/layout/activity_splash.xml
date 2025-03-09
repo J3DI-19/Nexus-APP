@@ -3,50 +3,50 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/black">
+    android:background="@color/calendar_bg">
 
 
     <!-- Centered Layout -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:layout_centerInParent="true"
         android:gravity="center"
-        android:layout_centerInParent="true">
+        android:orientation="vertical">
 
         <!-- First Line: Initializing Nexus Core -->
         <TextView
             android:id="@+id/introText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/initializing_nexus_core"
-            android:textSize="20sp"
-            android:textColor="@color/white"
             android:gravity="center"
-            android:visibility="gone"
-            android:paddingBottom="8dp"/>
+            android:paddingBottom="8dp"
+            android:text="@string/initializing_nexus_core"
+            android:textColor="@color/white"
+            android:textSize="20sp"
+            android:visibility="gone" />
 
         <!-- Second Line: Welcome User -->
         <TextView
             android:id="@+id/welcomeText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/welcome_user"
-            android:textSize="24sp"
-            android:textColor="@color/white"
-            android:textStyle="bold"
             android:gravity="center"
-            android:visibility="gone"/>
+            android:text="@string/welcome_user"
+            android:textColor="@color/white"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <!-- Start Button -->
         <Button
             android:id="@+id/startLinkButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/start_link"
-            android:textColor="@color/white"
+            android:layout_marginTop="20dp"
             android:backgroundTint="@color/grey"
-            android:layout_marginTop="20dp"/>
+            android:text="@string/start_link"
+            android:textColor="@color/white" />
     </LinearLayout>
 
 </RelativeLayout>
