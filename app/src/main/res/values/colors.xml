@@ -6,9 +6,9 @@
     <color name="dark_grey">#252525</color> <!-- Slightly lighter black -->
 
     <!-- Calendar Colors -->
-    <color name="calendar_bg">#1E1E1E</color> <!-- Darker but more visible -->
-    <color name="calendar_text">#F5F5F5</color> <!-- Brighter white -->
-    <color name="calendar_weekdays">#D0D0D0</color> <!-- Lighter than grey -->
-    <color name="calendar_highlight">#8A2BE2</color> <!-- Electric purple for selection -->
-    <color name="calendar_selected_date">#FFAA33</color> <!-- Orange glow for selected -->
+    <color name="calendar_bg">#161616</color>
+    <color name="calendar_text">#F5F5F5</color>
+    <color name="calendar_weekdays">#D6D6D6</color>
+    <color name="calendar_highlight">#0045CE</color>
+    <color name="calendar_selected_date">#FFAA33</color>
 </resources>

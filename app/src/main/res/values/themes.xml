@@ -6,4 +6,9 @@
     </style>
 
     <style name="Theme.Nexus" parent="Base.Theme.Nexus" />
+    
+    <style name="CalendarViewCustom" parent="Theme.AppCompat">
+        <item name="colorAccent">@color/calendar_highlight</item>
+        <item name="colorPrimary">@color/calendar_weekdays</item>
+    </style>
 </resources>
