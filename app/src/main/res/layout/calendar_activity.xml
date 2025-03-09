@@ -98,8 +98,8 @@
         <!-- Submit Button -->
         <Button
             android:id="@+id/submitButton"
-            android:layout_width="wrap_content"
-            android:layout_height="35dp"
+            android:layout_width="108dp"
+            android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginTop="20dp"
             android:backgroundTint="@android:color/darker_gray"

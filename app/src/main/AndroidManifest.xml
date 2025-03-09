@@ -33,6 +33,8 @@
             android:name=".SettingsActivity"
             android:exported="true" />
         <activity android:name=".CalendarActivity" />
+        <activity android:name=".QuickAddActivity" />
+        <activity android:name=".UpcomingActivity" />
     </application>
 
 </manifest>
