@@ -2,7 +2,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black"
+    android:background="@color/calendar_bg"
     android:padding="16dp">
 
     <!-- Calendar View -->
@@ -10,13 +10,14 @@
         android:id="@+id/calendarView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
         android:layout_alignParentTop="true"
+        android:layout_marginTop="20dp"
         android:dateTextAppearance="?android:attr/textAppearanceLarge"
+        android:focusedMonthDateColor="@color/calendar_weekdays"
+        android:theme="@style/CalendarViewCustom"
+        android:unfocusedMonthDateColor="@color/calendar_weekdays"
         android:weekDayTextAppearance="?android:attr/textAppearanceMedium"
-        android:focusedMonthDateColor="@android:color/white"
-        android:unfocusedMonthDateColor="@android:color/white"
-        android:weekNumberColor="@android:color/white" />
+        android:weekNumberColor="@color/calendar_weekdays" />
 
     <!-- Form Layout -->
     <LinearLayout
@@ -60,32 +61,32 @@
             android:id="@+id/titleInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/title"
-            android:textColorHint="@android:color/darker_gray"
-            android:textColor="@android:color/white"
             android:backgroundTint="@android:color/darker_gray"
-            android:inputType="text" />
+            android:hint="@string/title"
+            android:inputType="text"
+            android:textColor="@android:color/white"
+            android:textColorHint="@android:color/darker_gray" />
 
         <!-- Description Input -->
         <EditText
             android:id="@+id/descriptionInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/description"
-            android:textColorHint="@android:color/darker_gray"
-            android:textColor="@android:color/white"
             android:backgroundTint="@android:color/darker_gray"
+            android:hint="@string/description"
             android:inputType="textMultiLine"
-            android:minLines="3" />
+            android:minLines="3"
+            android:textColor="@android:color/white"
+            android:textColorHint="@android:color/darker_gray" />
 
         <!-- Priority Label -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="@string/priority"
             android:textColor="@android:color/white"
-            android:textSize="18sp"
-            android:layout_marginTop="8dp"/>
+            android:textSize="18sp" />
 
         <!-- Priority Selection (Spinner) -->
         <Spinner
