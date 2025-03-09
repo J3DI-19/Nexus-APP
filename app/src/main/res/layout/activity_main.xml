@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black"
+    tools:context=".MainActivity">
+
+    <!-- Top Text -->
+    <TextView
+        android:id="@+id/topText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/calculated_moves_nguaranteed_success"
+        android:textSize="20sp"
+        android:textStyle="italic|bold"
+        android:fontFamily="serif-monospace"
+        android:textColor="@color/white"
+        android:gravity="center"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="100dp" />
+
+
+    <!-- Settings Button (Top Right) -->
+    <ImageButton
+        android:id="@+id/settingsButton"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_alignParentEnd="true"
+        android:layout_margin="16dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_settings"
+        android:contentDescription="@string/settings"
+        app:tint="@color/white" />
+
+    <!-- History/Log Button (Top Left) -->
+    <ImageButton
+        android:id="@+id/historyButton"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_alignParentStart="true"
+        android:layout_margin="16dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_history"
+        android:contentDescription="@string/history"
+        app:tint="@color/white" />
+
+    <!-- Upcoming Button (Moved Above Other Buttons) -->
+    <Button
+        android:id="@+id/upcomingButton"
+        android:layout_width="240dp"
+        android:layout_height="70dp"
+        android:text="@string/upcoming"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:backgroundTint="@color/white"
+        android:textColor="@color/black"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="190dp" />
+
+    <!-- Main Buttons Layout (Below Upcoming) -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/upcomingButton"
+        android:layout_centerHorizontal="true"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginTop="60dp">
+
+        <!-- Calendar Button -->
+        <Button
+            android:id="@+id/calendarButton"
+            android:layout_width="220dp"
+            android:layout_height="60dp"
+            android:text="@string/calendar"
+            android:textSize="18sp"
+            android:backgroundTint="@color/grey"
+            android:textColor="@color/white"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Alarms & Timers Button -->
+        <Button
+            android:id="@+id/alarmsTimersButton"
+            android:layout_width="220dp"
+            android:layout_height="60dp"
+            android:text="@string/alarms_timers"
+            android:textSize="18sp"
+            android:backgroundTint="@color/grey"
+            android:textColor="@color/white"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Quick Add Button -->
+        <Button
+            android:id="@+id/quickAddButton"
+            android:layout_width="220dp"
+            android:layout_height="60dp"
+            android:text="@string/quick_add"
+            android:textSize="18sp"
+            android:backgroundTint="@color/grey"
+            android:textColor="@color/white"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Checklist Button (Moved to the Bottom) -->
+        <Button
+            android:id="@+id/checklistButton"
+            android:layout_width="220dp"
+            android:layout_height="60dp"
+            android:text="@string/checklist"
+            android:textSize="18sp"
+            android:backgroundTint="@color/grey"
+            android:textColor="@color/white" />
+    </LinearLayout>
+
+</RelativeLayout>
