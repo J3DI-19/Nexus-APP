@@ -12,7 +12,7 @@
         android:layout_alignParentEnd="true"
         android:layout_margin="16dp"
         android:backgroundTint="@android:color/darker_gray"
-        android:text="Sort by Priority"
+        android:text="@string/sort_by_default"
         android:textColor="@color/black" />
 
     <!-- List of Tasks/Events -->

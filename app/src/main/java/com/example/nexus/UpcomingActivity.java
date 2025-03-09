@@ -21,7 +21,8 @@ public class UpcomingActivity extends AppCompatActivity {
     private DatabaseHelper databaseHelper;
     private ArrayList<Task> taskList;
     private TaskAdapter adapter;
-    private boolean sortByPriority = false; // Toggle sorting
+
+    private int sortMode = 0; // 0 = Default, 1 = Nearest Date, 2 = Latest Date, 3 = Priority High → Low, 4 = Priority Low → High
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,12 +33,13 @@ public class UpcomingActivity extends AppCompatActivity {
         sortButton = findViewById(R.id.sortButton);
         databaseHelper = new DatabaseHelper(this);
 
-        loadTasks(); // Load tasks sorted by date
+        loadTasks(); // Load tasks initially in "Default" mode
 
         // Toggle sorting when clicking Sort button
         sortButton.setOnClickListener(v -> {
-            sortByPriority = !sortByPriority;
+            sortMode = (sortMode + 1) % 5; // Cycle through sorting modes
             sortTasks();
+            updateSortButtonText();
         });
 
         // Show description on item click
@@ -47,7 +49,7 @@ public class UpcomingActivity extends AppCompatActivity {
     private void loadTasks() {
         taskList = new ArrayList<>();
         SQLiteDatabase db = databaseHelper.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT date, title, description, priority FROM tasks ORDER BY date ASC", null);
+        Cursor cursor = db.rawQuery("SELECT date, title, description, priority FROM tasks", null);
 
         while (cursor.moveToNext()) {
             taskList.add(new Task(
@@ -60,22 +62,60 @@ public class UpcomingActivity extends AppCompatActivity {
         cursor.close();
         db.close();
 
-        adapter = new TaskAdapter(this, taskList);
-        taskListView.setAdapter(adapter);
+        sortTasks(); // Apply sorting after loading tasks
     }
 
     private void sortTasks() {
-        if (sortByPriority) {
-            Collections.sort(taskList, (task1, task2) -> {
-                int priority1 = getPriorityValue(task1.priority);
-                int priority2 = getPriorityValue(task2.priority);
-                return Integer.compare(priority2, priority1); // Sort: High → Medium → Low
-            });
-        } else {
-            Collections.sort(taskList, Comparator.comparing(task -> task.date)); // Default: Sort by date
+        switch (sortMode) {
+            case 0: // Default: Nearest date first, but with High → Medium → Low priority
+                Collections.sort(taskList, (task1, task2) -> {
+                    int priorityComparison = Integer.compare(getPriorityValue(task2.priority), getPriorityValue(task1.priority));
+                    if (priorityComparison != 0) return priorityComparison; // Sort by priority first
+                    return task1.date.compareTo(task2.date); // Then sort by date
+                });
+                break;
+            case 1: // Sort by Nearest Date (Ascending)
+                Collections.sort(taskList, Comparator.comparing(task -> task.date));
+                break;
+            case 2: // Sort by Latest Date (Descending)
+                Collections.sort(taskList, (task1, task2) -> task2.date.compareTo(task1.date));
+                break;
+            case 3: // Sort by Priority (High → Low)
+                Collections.sort(taskList, (task1, task2) -> {
+                    int priorityComparison = Integer.compare(getPriorityValue(task2.priority), getPriorityValue(task1.priority));
+                    if (priorityComparison != 0) return priorityComparison; // Sort by priority first
+                    return task1.date.compareTo(task2.date); // Then sort by date
+                });
+                break;
+            case 4: // Sort by Priority (Low → High)
+                Collections.sort(taskList, (task1, task2) -> {
+                    int priorityComparison = Integer.compare(getPriorityValue(task1.priority), getPriorityValue(task2.priority));
+                    if (priorityComparison != 0) return priorityComparison; // Sort by priority first
+                    return task1.date.compareTo(task2.date); // Then sort by date
+                });
+                break;
         }
         adapter.notifyDataSetChanged();
-        taskListView.setAdapter(adapter); // Ensure UI updates correctly
+    }
+
+    private void updateSortButtonText() {
+        switch (sortMode) {
+            case 0:
+                sortButton.setText(R.string.sort_by_nearest_date);
+                break;
+            case 1:
+                sortButton.setText(R.string.sort_by_latest_date);
+                break;
+            case 2:
+                sortButton.setText(R.string.sort_by_priority_high_low);
+                break;
+            case 3:
+                sortButton.setText(R.string.sort_by_priority_low_high);
+                break;
+            case 4:
+                sortButton.setText(R.string.sort_by_default_2);
+                break;
+        }
     }
 
     private int getPriorityValue(String priority) {

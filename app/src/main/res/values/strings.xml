@@ -36,6 +36,12 @@
     <string name="description_quick">Description</string>
     <string name="priority_quick">Priority</string>
     <string name="submit_quick">Submit</string>
+    <string name="sort_by_default">Sort by Default</string>
+    <string name="sort_by_nearest_date">Sort by Nearest Date</string>
+    <string name="sort_by_latest_date">Sort by Latest Date</string>
+    <string name="sort_by_priority_high_low">Sort by Priority (High → Low)</string>
+    <string name="sort_by_priority_low_high">Sort by Priority (Low → High)</string>
+    <string name="sort_by_default_2">Sort by Default</string>
     <string-array name="priority_options">
         <item>Low</item>
         <item>Medium</item>
