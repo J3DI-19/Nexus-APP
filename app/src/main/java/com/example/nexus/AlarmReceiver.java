@@ -3,21 +3,35 @@ package com.example.nexus;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.media.MediaPlayer;
-import android.widget.Toast;
+import android.os.PowerManager;
+import android.util.Log;
 
 public class AlarmReceiver extends BroadcastReceiver {
+    private static final String TAG = "AlarmReceiver";
+
     @Override
     public void onReceive(Context context, Intent intent) {
-        Toast.makeText(context, "Alarm Triggered!", Toast.LENGTH_LONG).show();
+        // Validate intent action
+        if (intent == null || !"com.example.nexus.ALARM_TRIGGERED".equals(intent.getAction())) {
+            Log.e(TAG, "Received an unknown or malicious broadcast.");
+            return;
+        }
 
-        // Play an alarm sound
-        MediaPlayer mediaPlayer = MediaPlayer.create(context, R.raw.yo_phone_linging);
-        mediaPlayer.start();
+        Log.d(TAG, "Alarm triggered! Starting alarm service...");
 
-        // Release media player resources after playing
-        mediaPlayer.setOnCompletionListener(mp -> {
-            mp.release();
-        });
+        // Start foreground service to play alarm sound
+        Intent serviceIntent = new Intent(context, AlarmService.class);
+        context.startForegroundService(serviceIntent);
+
+        // Wake up the device
+        PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        PowerManager.WakeLock wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
+                "Nexus:AlarmWakeLock");
+        wakeLock.acquire(5 * 60 * 1000L);  // Hold wake lock for 5 minutes
+
+        Log.d(TAG, "Wake lock acquired.");
+
+        // Release wake lock after the service starts
+        wakeLock.release();
     }
 }

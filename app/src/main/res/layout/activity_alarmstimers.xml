@@ -1,29 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="center"
-    android:orientation="vertical"
-    tools:context=".MainActivity"
-    android:padding="20dp">
+    android:background="@color/black"
+    tools:context=".AlarmsTimersActivity">
 
-    <Button
-        android:id="@+id/setAlarmButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Set Exact Alarm"
-        android:padding="10dp"
-        android:backgroundTint="@color/purple_500"
-        android:textColor="@android:color/white"/>
+    <!-- RecyclerView to display active alarms and timers -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/alarmTimerRecyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@+id/buttonContainer"
+        android:padding="8dp"
+        android:clipToPadding="false"
+        android:scrollbars="vertical" />
 
-    <Button
-        android:id="@+id/requestPermissionButton"
-        android:layout_width="wrap_content"
+    <!-- Bottom container for add buttons -->
+    <LinearLayout
+        android:id="@+id/buttonContainer"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Request Alarm Permission"
-        android:layout_marginTop="20dp"
-        android:padding="10dp"
-        android:backgroundTint="@color/teal_700"
-        android:textColor="@android:color/white"/>
-</LinearLayout>
+        android:layout_alignParentBottom="true"
+        android:orientation="horizontal"
+        android:padding="16dp"
+        android:gravity="center"
+        android:background="@color/dark_grey">
+
+        <!-- Button to add a new timer -->
+        <Button
+            android:id="@+id/addTimerButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="➕ Add Timer"
+            android:backgroundTint="@color/blue_500"
+            android:textColor="@android:color/white"
+            android:padding="12dp"
+            android:layout_marginEnd="8dp" />
+
+        <!-- Button to add a new alarm -->
+        <Button
+            android:id="@+id/addAlarmButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="⏰ Add Alarm"
+            android:backgroundTint="@color/red_500"
+            android:textColor="@android:color/white"
+            android:padding="12dp"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+</RelativeLayout>

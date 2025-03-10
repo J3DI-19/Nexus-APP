@@ -15,4 +15,6 @@
     <color name="purple_500">#6200EE</color>
     <color name="purple_700">#3700B3</color>
     <color name="teal_700">#018786</color>
+    <color name="blue_500">#03A9F4</color>
+    <color name="red_500">#F44336</color>
 </resources>
