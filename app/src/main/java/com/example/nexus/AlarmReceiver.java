@@ -14,32 +14,45 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        // Wake up the device if it is sleeping
+        // Wake up the device
         PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        PowerManager.WakeLock wakeLock = powerManager.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK,
-                "NexusPlanner:AlarmWakeLock"
-        );
-        wakeLock.acquire(30000); // Wake up for 30 seconds
+        PowerManager.WakeLock wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nexus:AlarmWakeLock");
 
-        // Play alarm sound
-        Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (alarmUri == null) {
-            alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        try {
+            wakeLock.acquire(30000); // Keep device awake for 30 seconds
+
+            // Get the default alarm sound
+            Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            if (alarmUri == null) {
+                alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            }
+
+            // Play the ringtone
+            if (ringtone == null) {
+                ringtone = RingtoneManager.getRingtone(context, alarmUri);
+            }
+            if (!ringtone.isPlaying()) {
+                ringtone.play();
+            }
+
+            // Show a toast message
+            Toast.makeText(context, "Alarm ringing!", Toast.LENGTH_LONG).show();
+
+            // Start foreground service to handle alarm (For Android 12+)
+            Intent serviceIntent = new Intent(context, AlarmService.class);
+            context.startForegroundService(serviceIntent);
+
+        } finally {
+            if (wakeLock.isHeld()) {
+                wakeLock.release();
+            }
         }
+    }
 
-        if (ringtone == null) {
-            ringtone = RingtoneManager.getRingtone(context, alarmUri);
+    public static void stopAlarm() {
+        if (ringtone != null && ringtone.isPlaying()) {
+            ringtone.stop();
+            ringtone = null;
         }
-
-        if (!ringtone.isPlaying()) {
-            ringtone.play();
-        }
-
-        // Show a toast message
-        Toast.makeText(context, "Alarm is ringing!", Toast.LENGTH_LONG).show();
-
-        // Release the wake lock after the alarm goes off
-        wakeLock.release();
     }
 }

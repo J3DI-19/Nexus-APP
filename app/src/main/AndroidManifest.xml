@@ -6,7 +6,7 @@
     <!-- Permissions -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+    <uses-permission android:name="android.permission.SET_ALARM"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -43,9 +43,8 @@
         <activity android:name=".CalendarActivity" />
         <activity android:name=".QuickAddActivity" />
         <activity android:name=".UpcomingActivity" />
-        <activity android:name=".AlarmsTimersActivity" />
+        <activity android:name=".AlarmsTimersActivity" android:exported="true" />
         <activity android:name=".ChecklistActivity" android:exported="true" />
-
 
         <!-- Alarm Receiver -->
         <receiver
@@ -55,13 +54,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.ALARM"/>
             </intent-filter>
         </receiver>
 
-        <!-- Alarm Service (NO foregroundServiceType) -->
+        <!-- Alarm Service (Now using "alarm" as the foreground service type) -->
         <service
             android:name=".AlarmService"
-            android:permission="android.permission.FOREGROUND_SERVICE"
             android:exported="false"/>
 
     </application>

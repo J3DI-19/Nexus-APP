@@ -59,4 +59,15 @@
         android:padding="15dp"
         android:layout_marginTop="20dp" />
 
+    <Button
+        android:id="@+id/stopAlarmsButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Stop Alarms"
+        android:background="@color/calendar_highlight"
+        android:textColor="@color/calendar_text"
+        android:padding="15dp"
+        android:layout_marginTop="10dp" />
+
+
 </LinearLayout>
