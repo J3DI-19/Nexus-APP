@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@color/calendar_bg">
+
+    <EditText
+        android:id="@+id/inputTask"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/enter_task"
+        android:background="@color/calendar_highlight"
+        android:textColor="@color/calendar_text"
+        android:textColorHint="@color/calendar_weekdays"
+        android:padding="10dp" />
+
+    <Button
+        android:id="@+id/addTaskButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/add_task"
+        android:background="@color/calendar_highlight"
+        android:textColor="@color/calendar_text"
+        android:layout_marginTop="10dp"/>
+
+    <ListView
+        android:id="@+id/taskListView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/calendar_bg"
+        android:layout_marginTop="10dp"/>
+</LinearLayout>

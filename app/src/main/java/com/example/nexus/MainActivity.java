@@ -34,10 +34,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Checklist Button Click
-   //     checklistButton.setOnClickListener(v -> {
-   //         Intent intent = new Intent(MainActivity.this, ChecklistActivity.class);
-   //         startActivity(intent);
-   //     });
+        checklistButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, ChecklistActivity.class);
+            startActivity(intent);
+        });
 
         // Alarms & Timers Button Click
         alarmsTimersButton.setOnClickListener(v -> {

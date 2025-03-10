@@ -44,6 +44,8 @@
         <activity android:name=".QuickAddActivity" />
         <activity android:name=".UpcomingActivity" />
         <activity android:name=".AlarmsTimersActivity" />
+        <activity android:name=".ChecklistActivity" android:exported="true" />
+
 
         <!-- Alarm Receiver -->
         <receiver

@@ -50,6 +50,9 @@
     <string name="add_timer">Add Timer</string>
     <string name="active_alarms_timers"><![CDATA[Active Alarms & Timers]]></string>
     <string name="back">Back</string>
+    <string name="x">X</string>
+    <string name="enter_task">Enter task</string>
+    <string name="add_task">Add Task</string>
     <string-array name="priority_options">
         <item>Low</item>
         <item>Medium</item>
