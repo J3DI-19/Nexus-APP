@@ -1,26 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:gravity="center"
+    android:orientation="vertical"
+    tools:context=".MainActivity"
     android:padding="20dp">
 
-    <TimePicker
-        android:id="@+id/timePicker"
+    <Button
+        android:id="@+id/setAlarmButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:timePickerMode="spinner"
-        android:layout_gravity="center" />
+        android:text="Set Exact Alarm"
+        android:padding="10dp"
+        android:backgroundTint="@color/purple_500"
+        android:textColor="@android:color/white"/>
 
-    <ToggleButton
-        android:id="@+id/toggleButton"
+    <Button
+        android:id="@+id/requestPermissionButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:text="Request Alarm Permission"
         android:layout_marginTop="20dp"
-        android:checked="false"
-        android:onClick="OnToggleClicked"
-        android:textOn="Alarm ON"
-        android:textOff="Alarm OFF" />
+        android:padding="10dp"
+        android:backgroundTint="@color/teal_700"
+        android:textColor="@android:color/white"/>
 </LinearLayout>

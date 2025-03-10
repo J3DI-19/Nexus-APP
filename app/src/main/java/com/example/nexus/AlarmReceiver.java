@@ -3,29 +3,21 @@ package com.example.nexus;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.media.Ringtone;
-import android.media.RingtoneManager;
-import android.net.Uri;
-import android.os.Vibrator;
+import android.media.MediaPlayer;
 import android.widget.Toast;
 
 public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-        if (vibrator != null) {
-            vibrator.vibrate(4000);
-        }
+        Toast.makeText(context, "Alarm Triggered!", Toast.LENGTH_LONG).show();
 
-        Toast.makeText(context, "Alarm! Wake up!", Toast.LENGTH_LONG).show();
-        Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (alarmUri == null) {
-            alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-        }
+        // Play an alarm sound
+        MediaPlayer mediaPlayer = MediaPlayer.create(context, R.raw.yo_phone_linging);
+        mediaPlayer.start();
 
-        Ringtone ringtone = RingtoneManager.getRingtone(context, alarmUri);
-        if (ringtone != null) {
-            ringtone.play();
-        }
+        // Release media player resources after playing
+        mediaPlayer.setOnCompletionListener(mp -> {
+            mp.release();
+        });
     }
 }

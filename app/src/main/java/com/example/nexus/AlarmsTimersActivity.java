@@ -2,59 +2,68 @@ package com.example.nexus;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
-import android.widget.TimePicker;
+import android.widget.Button;
 import android.widget.Toast;
-import android.widget.ToggleButton;
 import androidx.appcompat.app.AppCompatActivity;
-import java.util.Calendar;
 
 public class AlarmsTimersActivity extends AppCompatActivity {
-    private TimePicker alarmTimePicker;
-    private PendingIntent pendingIntent;
+
     private AlarmManager alarmManager;
+    private PendingIntent pendingIntent;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_alarmstimers);
 
-        alarmTimePicker = findViewById(R.id.timePicker);
-        alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
+        Button setAlarmButton = findViewById(R.id.setAlarmButton);
+        Button requestPermissionButton = findViewById(R.id.requestPermissionButton);
+
+        alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+
+        setAlarmButton.setOnClickListener(view -> setExactAlarm());
+        requestPermissionButton.setOnClickListener(view -> requestExactAlarmPermission());
     }
 
-    public void OnToggleClicked(View view) {
-        long time;
-        ToggleButton toggleButton = (ToggleButton) view;
-
-        if (toggleButton.isChecked()) {
-            Toast.makeText(AlarmsTimersActivity.this, "ALARM ON", Toast.LENGTH_SHORT).show();
-            Calendar calendar = Calendar.getInstance();
-
-            // Get time from TimePicker
-            calendar.set(Calendar.HOUR_OF_DAY, alarmTimePicker.getHour());
-            calendar.set(Calendar.MINUTE, alarmTimePicker.getMinute());
-            calendar.set(Calendar.SECOND, 0);
-
-            // Create intent for AlarmReceiver
-            Intent intent = new Intent(this, AlarmReceiver.class);
-            pendingIntent = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
-
-            time = calendar.getTimeInMillis();
-            if (System.currentTimeMillis() > time) {
-                time += 24 * 60 * 60 * 1000; // Set for next day if time has already passed
+    private void setExactAlarm() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (!alarmManager.canScheduleExactAlarms()) {
+                Toast.makeText(this, "Exact alarm permission required!", Toast.LENGTH_LONG).show();
+                return;
             }
+        }
 
-            // Set alarm
-            alarmManager.setExact(AlarmManager.RTC_WAKEUP, time, pendingIntent);
+        Intent intent = new Intent(this, AlarmReceiver.class);
+        pendingIntent = PendingIntent.getBroadcast(
+                this,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE // Required for Android 12+
+        );
+
+        long triggerTime = System.currentTimeMillis() + 60000; // Triggers in 1 minute
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
         } else {
-            // Cancel alarm
-            if (pendingIntent != null) {
-                alarmManager.cancel(pendingIntent);
-                Toast.makeText(AlarmsTimersActivity.this, "ALARM OFF", Toast.LENGTH_SHORT).show();
-            }
+            alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
+        }
+
+        Toast.makeText(this, "Alarm set in 1 minute", Toast.LENGTH_SHORT).show();
+    }
+
+    private void requestExactAlarmPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+            startActivity(intent);
+        } else {
+            Toast.makeText(this, "Not required for this Android version", Toast.LENGTH_SHORT).show();
         }
     }
 }
