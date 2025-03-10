@@ -1,47 +1,60 @@
 package com.example.nexus;
 
-import android.app.AlertDialog;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
-import android.widget.ListView;
+import android.view.View;
+import android.widget.TimePicker;
 import android.widget.Toast;
+import android.widget.ToggleButton;
 import androidx.appcompat.app.AppCompatActivity;
+import java.util.Calendar;
 
 public class AlarmsTimersActivity extends AppCompatActivity {
-
-    private Button addAlarmButton, addTimerButton, backButton, stopAlarmsButton;
-    private ListView alarmTimerListView;
+    private TimePicker alarmTimePicker;
+    private PendingIntent pendingIntent;
+    private AlarmManager alarmManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_alarmstimers);
 
-        addAlarmButton = findViewById(R.id.addAlarmButton);
-        addTimerButton = findViewById(R.id.addTimerButton);
-        backButton = findViewById(R.id.backButton);
-        stopAlarmsButton = findViewById(R.id.stopAlarmsButton);
-        alarmTimerListView = findViewById(R.id.alarmTimerListView);
-
-        addAlarmButton.setOnClickListener(v -> showAddAlarmDialog());
-        addTimerButton.setOnClickListener(v -> showAddTimerDialog());
-        backButton.setOnClickListener(v -> finish());
-        stopAlarmsButton.setOnClickListener(v -> stopAllAlarms());
+        alarmTimePicker = findViewById(R.id.timePicker);
+        alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
     }
 
-    private void showAddAlarmDialog() {
-        // Implement alarm setting logic
-        Toast.makeText(this, "Add Alarm Clicked!", Toast.LENGTH_SHORT).show();
-    }
+    public void OnToggleClicked(View view) {
+        long time;
+        ToggleButton toggleButton = (ToggleButton) view;
 
-    private void showAddTimerDialog() {
-        TimerInputDialog.showTimerDialog(this, (hours, minutes, seconds) -> {
-            Toast.makeText(this, "Timer Set: " + hours + "h " + minutes + "m " + seconds + "s", Toast.LENGTH_SHORT).show();
-        });
-    }
+        if (toggleButton.isChecked()) {
+            Toast.makeText(AlarmsTimersActivity.this, "ALARM ON", Toast.LENGTH_SHORT).show();
+            Calendar calendar = Calendar.getInstance();
 
-    private void stopAllAlarms() {
-        AlarmReceiver.stopAlarm();
-        Toast.makeText(this, "All alarms stopped!", Toast.LENGTH_SHORT).show();
+            // Get time from TimePicker
+            calendar.set(Calendar.HOUR_OF_DAY, alarmTimePicker.getHour());
+            calendar.set(Calendar.MINUTE, alarmTimePicker.getMinute());
+            calendar.set(Calendar.SECOND, 0);
+
+            // Create intent for AlarmReceiver
+            Intent intent = new Intent(this, AlarmReceiver.class);
+            pendingIntent = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+
+            time = calendar.getTimeInMillis();
+            if (System.currentTimeMillis() > time) {
+                time += 24 * 60 * 60 * 1000; // Set for next day if time has already passed
+            }
+
+            // Set alarm
+            alarmManager.setExact(AlarmManager.RTC_WAKEUP, time, pendingIntent);
+        } else {
+            // Cancel alarm
+            if (pendingIntent != null) {
+                alarmManager.cancel(pendingIntent);
+                Toast.makeText(AlarmsTimersActivity.this, "ALARM OFF", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 }

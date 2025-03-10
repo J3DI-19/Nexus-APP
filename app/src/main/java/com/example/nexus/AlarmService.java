@@ -5,7 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
-import android.media.Ringtone;
+import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -14,27 +14,41 @@ import androidx.core.app.NotificationCompat;
 
 public class AlarmService extends Service {
     private static final String CHANNEL_ID = "AlarmChannel";
-    private static Ringtone ringtone;
+    private MediaPlayer mediaPlayer;
 
     @Override
     public void onCreate() {
         super.onCreate();
         createNotificationChannel();
-        startForeground(1, getNotification());
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // Play the alarm sound
-        AlarmReceiver.stopAlarm();
-        stopSelf(); // Stop the service after handling the alarm
-        return START_NOT_STICKY;
+        boolean isAlarmTriggered = intent.getBooleanExtra("alarm_triggered", false);
+
+        if (!isAlarmTriggered) {
+            stopSelf(); // Prevents service from running if no alarm triggered
+            return START_NOT_STICKY;
+        }
+
+        startForeground(1, getNotification());
+
+        // Play alarm sound
+        mediaPlayer = MediaPlayer.create(this, R.raw.yo_phone_linging); // Ensure this file exists in res/raw
+        mediaPlayer.setLooping(true);
+        mediaPlayer.start();
+
+        return START_STICKY; // Ensures service remains active until manually stopped
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
-        AlarmReceiver.stopAlarm();
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
     }
 
     @Nullable
@@ -60,8 +74,11 @@ public class AlarmService extends Service {
     private Notification getNotification() {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("Alarm Active")
-                .setContentText("Your alarm is ringing")
+                .setContentText("Your alarm is ringing!")
                 .setSmallIcon(R.drawable.ic_alarm)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setAutoCancel(true)
                 .build();
     }
 }
