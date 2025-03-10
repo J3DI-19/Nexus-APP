@@ -21,7 +21,6 @@ public class UpcomingActivity extends AppCompatActivity {
     private DatabaseHelper databaseHelper;
     private ArrayList<Task> taskList;
     private TaskAdapter adapter;
-
     private int sortMode = 0; // 0 = Default, 1 = Nearest Date, 2 = Latest Date, 3 = Priority High → Low, 4 = Priority Low → High
 
     @Override
@@ -33,66 +32,60 @@ public class UpcomingActivity extends AppCompatActivity {
         sortButton = findViewById(R.id.sortButton);
         databaseHelper = new DatabaseHelper(this);
 
-        loadTasks(); // Load tasks initially in "Default" mode
+        taskList = new ArrayList<>();
+        adapter = new TaskAdapter(this, taskList);
+        taskListView.setAdapter(adapter);
 
-        // Toggle sorting when clicking Sort button
+        loadTasks();
+
         sortButton.setOnClickListener(v -> {
-            sortMode = (sortMode + 1) % 5; // Cycle through sorting modes
+            sortMode = (sortMode + 1) % 5;
             sortTasks();
             updateSortButtonText();
         });
 
-        // Show description on item click
-        taskListView.setOnItemClickListener((parent, view, position, id) -> showDescription(taskList.get(position).description));
+        taskListView.setOnItemClickListener((parent, view, position, id) ->
+                showDescription(taskList.get(position).description));
     }
 
     private void loadTasks() {
-        taskList = new ArrayList<>();
+        taskList.clear();
         SQLiteDatabase db = databaseHelper.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT date, title, description, priority FROM tasks", null);
 
         while (cursor.moveToNext()) {
             taskList.add(new Task(
-                    cursor.getString(0), // Date
-                    cursor.getString(1), // Title
-                    cursor.getString(2), // Description
-                    cursor.getString(3)  // Priority
+                    cursor.getString(0),
+                    cursor.getString(1),
+                    cursor.getString(2),
+                    cursor.getString(3)
             ));
         }
         cursor.close();
         db.close();
 
-        sortTasks(); // Apply sorting after loading tasks
+        sortTasks();
     }
 
     private void sortTasks() {
         switch (sortMode) {
-            case 0: // Default: Nearest date first, but with High → Medium → Low priority
+            case 0:
                 Collections.sort(taskList, (task1, task2) -> {
                     int priorityComparison = Integer.compare(getPriorityValue(task2.priority), getPriorityValue(task1.priority));
-                    if (priorityComparison != 0) return priorityComparison; // Sort by priority first
-                    return task1.date.compareTo(task2.date); // Then sort by date
+                    return priorityComparison != 0 ? priorityComparison : task1.date.compareTo(task2.date);
                 });
                 break;
-            case 1: // Sort by Nearest Date (Ascending)
+            case 1:
                 Collections.sort(taskList, Comparator.comparing(task -> task.date));
                 break;
-            case 2: // Sort by Latest Date (Descending)
+            case 2:
                 Collections.sort(taskList, (task1, task2) -> task2.date.compareTo(task1.date));
                 break;
-            case 3: // Sort by Priority (High → Low)
-                Collections.sort(taskList, (task1, task2) -> {
-                    int priorityComparison = Integer.compare(getPriorityValue(task2.priority), getPriorityValue(task1.priority));
-                    if (priorityComparison != 0) return priorityComparison; // Sort by priority first
-                    return task1.date.compareTo(task2.date); // Then sort by date
-                });
+            case 3:
+                Collections.sort(taskList, (task1, task2) -> Integer.compare(getPriorityValue(task2.priority), getPriorityValue(task1.priority)));
                 break;
-            case 4: // Sort by Priority (Low → High)
-                Collections.sort(taskList, (task1, task2) -> {
-                    int priorityComparison = Integer.compare(getPriorityValue(task1.priority), getPriorityValue(task2.priority));
-                    if (priorityComparison != 0) return priorityComparison; // Sort by priority first
-                    return task1.date.compareTo(task2.date); // Then sort by date
-                });
+            case 4:
+                Collections.sort(taskList, (task1, task2) -> Integer.compare(getPriorityValue(task1.priority), getPriorityValue(task2.priority)));
                 break;
         }
         adapter.notifyDataSetChanged();
@@ -101,19 +94,19 @@ public class UpcomingActivity extends AppCompatActivity {
     private void updateSortButtonText() {
         switch (sortMode) {
             case 0:
-                sortButton.setText(R.string.sort_by_nearest_date);
+                sortButton.setText("Sort: Default");
                 break;
             case 1:
-                sortButton.setText(R.string.sort_by_latest_date);
+                sortButton.setText("Sort: Nearest Date");
                 break;
             case 2:
-                sortButton.setText(R.string.sort_by_priority_high_low);
+                sortButton.setText("Sort: Latest Date");
                 break;
             case 3:
-                sortButton.setText(R.string.sort_by_priority_low_high);
+                sortButton.setText("Sort: High → Low Priority");
                 break;
             case 4:
-                sortButton.setText(R.string.sort_by_default_2);
+                sortButton.setText("Sort: Low → High Priority");
                 break;
         }
     }
@@ -135,7 +128,6 @@ public class UpcomingActivity extends AppCompatActivity {
                 .show();
     }
 
-    // Database Helper Class
     static class DatabaseHelper extends SQLiteOpenHelper {
         private static final String DATABASE_NAME = "tasks.db";
         private static final int DATABASE_VERSION = 1;
@@ -146,14 +138,7 @@ public class UpcomingActivity extends AppCompatActivity {
 
         @Override
         public void onCreate(SQLiteDatabase db) {
-            String createTable = "CREATE TABLE tasks (" +
-                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                    "date TEXT, " +
-                    "title TEXT, " +
-                    "description TEXT, " +
-                    "priority TEXT, " +
-                    "type TEXT)";
-            db.execSQL(createTable);
+            db.execSQL("CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, title TEXT, description TEXT, priority TEXT)");
         }
 
         @Override
@@ -163,7 +148,6 @@ public class UpcomingActivity extends AppCompatActivity {
         }
     }
 
-    // Task Model Class
     static class Task {
         String date, title, description, priority;
 
@@ -175,7 +159,6 @@ public class UpcomingActivity extends AppCompatActivity {
         }
     }
 
-    // Custom Adapter for ListView
     static class TaskAdapter extends ArrayAdapter<Task> {
         public TaskAdapter(Context context, ArrayList<Task> tasks) {
             super(context, 0, tasks);
@@ -186,11 +169,9 @@ public class UpcomingActivity extends AppCompatActivity {
             if (convertView == null) {
                 convertView = View.inflate(getContext(), android.R.layout.simple_list_item_2, null);
             }
-
             Task task = getItem(position);
             ((TextView) convertView.findViewById(android.R.id.text1)).setText(task.date);
             ((TextView) convertView.findViewById(android.R.id.text2)).setText(task.title);
-
             return convertView;
         }
     }

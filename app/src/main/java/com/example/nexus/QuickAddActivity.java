@@ -1,9 +1,7 @@
 package com.example.nexus;
 
 import android.content.ContentValues;
-import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteOpenHelper;
 import android.os.Bundle;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
@@ -34,7 +32,6 @@ public class QuickAddActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         prioritySpinner.setAdapter(adapter);
 
-        // Handle Submit Button Click
         submitButton.setOnClickListener(v -> saveTaskToDatabase());
     }
 
@@ -43,13 +40,14 @@ public class QuickAddActivity extends AppCompatActivity {
         String title = titleInput.getText().toString().trim();
         String description = descriptionInput.getText().toString().trim();
         String priority = prioritySpinner.getSelectedItem().toString();
-        String type = ((RadioButton) findViewById(typeGroup.getCheckedRadioButtonId())).getText().toString();
+        int selectedId = typeGroup.getCheckedRadioButtonId();
 
-        if (date.isEmpty() || title.isEmpty() || description.isEmpty()) {
+        if (date.isEmpty() || title.isEmpty() || description.isEmpty() || selectedId == -1) {
             Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show();
             return;
         }
 
+        String type = ((RadioButton) findViewById(selectedId)).getText().toString();
         SQLiteDatabase db = databaseHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("date", date);
@@ -65,34 +63,6 @@ public class QuickAddActivity extends AppCompatActivity {
             Toast.makeText(this, "Task Saved!", Toast.LENGTH_SHORT).show();
         } else {
             Toast.makeText(this, "Failed to save task", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    // Database Helper Class
-    static class DatabaseHelper extends SQLiteOpenHelper {
-        private static final String DATABASE_NAME = "tasks.db";
-        private static final int DATABASE_VERSION = 1;
-
-        public DatabaseHelper(Context context) {
-            super(context, DATABASE_NAME, null, DATABASE_VERSION);
-        }
-
-        @Override
-        public void onCreate(SQLiteDatabase db) {
-            String createTable = "CREATE TABLE tasks (" +
-                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                    "date TEXT, " +
-                    "title TEXT, " +
-                    "description TEXT, " +
-                    "priority TEXT, " +
-                    "type TEXT)";
-            db.execSQL(createTable);
-        }
-
-        @Override
-        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-            db.execSQL("DROP TABLE IF EXISTS tasks");
-            onCreate(db);
         }
     }
 }

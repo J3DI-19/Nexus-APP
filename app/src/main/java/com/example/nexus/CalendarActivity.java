@@ -1,9 +1,7 @@
 package com.example.nexus;
 
 import android.content.ContentValues;
-import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteOpenHelper;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.*;
@@ -38,12 +36,10 @@ public class CalendarActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         prioritySpinner.setAdapter(adapter);
 
-        // Set default date selection
-        calendarView.setOnDateChangeListener((view, year, month, dayOfMonth) -> {
-            selectedDate = year + "-" + (month + 1) + "-" + dayOfMonth;
-        });
+        // Set date selection
+        calendarView.setOnDateChangeListener((view, year, month, dayOfMonth) ->
+                selectedDate = year + "-" + (month + 1) + "-" + dayOfMonth);
 
-        // Handle Submit Button Click
         submitButton.setOnClickListener(v -> saveTaskToDatabase());
     }
 
@@ -59,7 +55,6 @@ public class CalendarActivity extends AppCompatActivity {
         }
 
         String type = ((RadioButton) findViewById(selectedId)).getText().toString();
-
         SQLiteDatabase db = databaseHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("date", selectedDate);
@@ -77,34 +72,6 @@ public class CalendarActivity extends AppCompatActivity {
             descriptionInput.setText("");
         } else {
             Toast.makeText(this, "Failed to save task", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    // Database Helper Class
-    static class DatabaseHelper extends SQLiteOpenHelper {
-        private static final String DATABASE_NAME = "tasks.db";
-        private static final int DATABASE_VERSION = 1;
-
-        public DatabaseHelper(Context context) {
-            super(context, DATABASE_NAME, null, DATABASE_VERSION);
-        }
-
-        @Override
-        public void onCreate(SQLiteDatabase db) {
-            String createTable = "CREATE TABLE tasks (" +
-                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                    "date TEXT, " +
-                    "title TEXT, " +
-                    "description TEXT, " +
-                    "priority TEXT, " +
-                    "type TEXT)";
-            db.execSQL(createTable);
-        }
-
-        @Override
-        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-            db.execSQL("DROP TABLE IF EXISTS tasks");
-            onCreate(db);
         }
     }
 }
