@@ -40,10 +40,10 @@ public class MainActivity extends AppCompatActivity {
    //     });
 
         // Alarms & Timers Button Click
-   //     alarmsTimersButton.setOnClickListener(v -> {
-   //         Intent intent = new Intent(MainActivity.this, AlarmsTimersActivity.class);
-   //         startActivity(intent);
-   //     });
+        alarmsTimersButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, AlarmsTimersActivity.class);
+            startActivity(intent);
+        });
 
         // Quick Add Button Click
         quickAddButton.setOnClickListener(v -> {

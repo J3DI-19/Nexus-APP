@@ -42,6 +42,14 @@
     <string name="sort_by_priority_high_low">Sort by Priority (High → Low)</string>
     <string name="sort_by_priority_low_high">Sort by Priority (Low → High)</string>
     <string name="sort_by_default_2">Sort by Default</string>
+    <string name="hours">Hours</string>
+    <string name="minutes">Minutes</string>
+    <string name="seconds">Seconds</string>
+    <string name="set_timer">Set Timer</string>
+    <string name="add_alarm">Add Alarm</string>
+    <string name="add_timer">Add Timer</string>
+    <string name="active_alarms_timers"><![CDATA[Active Alarms & Timers]]></string>
+    <string name="back">Back</string>
     <string-array name="priority_options">
         <item>Low</item>
         <item>Medium</item>

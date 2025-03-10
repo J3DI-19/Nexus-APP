@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/calendar_bg"
+    android:padding="20dp"
+    android:gravity="center">
+
+    <!-- Add Alarm Button -->
+    <Button
+        android:id="@+id/addAlarmButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/add_alarm"
+        android:background="@color/calendar_highlight"
+        android:textColor="@color/calendar_text"
+        android:padding="15dp"
+        android:layout_marginBottom="10dp" />
+
+    <!-- Add Timer Button -->
+    <Button
+        android:id="@+id/addTimerButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/add_timer"
+        android:background="@color/calendar_highlight"
+        android:textColor="@color/calendar_text"
+        android:padding="15dp"
+        android:layout_marginBottom="10dp" />
+
+    <!-- Label for Active Alarms & Timers -->
+    <TextView
+        android:id="@+id/activeAlarmsLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/active_alarms_timers"
+        android:textColor="@color/calendar_weekdays"
+        android:textSize="18sp"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="5dp" />
+
+    <!-- List of Active Alarms & Timers -->
+    <ListView
+        android:id="@+id/alarmTimerListView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/calendar_bg" />
+
+    <!-- Back Button -->
+    <Button
+        android:id="@+id/backButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/back"
+        android:background="@color/calendar_highlight"
+        android:textColor="@color/calendar_text"
+        android:padding="15dp"
+        android:layout_marginTop="20dp" />
+
+</LinearLayout>
