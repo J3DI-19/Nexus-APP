@@ -8,7 +8,7 @@
     android:layout_marginBottom="5dp">
 
     <CheckBox
-        android:id="@+id/taskCheckBox"
+        android:id="@+id/itemCheckBox"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:buttonTint="@color/calendar_text"/>

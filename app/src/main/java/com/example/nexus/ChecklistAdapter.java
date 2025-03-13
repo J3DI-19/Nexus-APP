@@ -4,55 +4,42 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.TextView;
-import android.widget.BaseAdapter;
 import java.util.ArrayList;
 
-public class ChecklistAdapter extends BaseAdapter {
-    private Context context;
-    private ArrayList<ChecklistItem> taskList;
+public class ChecklistAdapter extends ArrayAdapter<ChecklistItem> {
+    private final DatabaseHelper databaseHelper;
 
-    public ChecklistAdapter(Context context, ArrayList<ChecklistItem> taskList) {
-        this.context = context;
-        this.taskList = taskList;
-    }
-
-    @Override
-    public int getCount() {
-        return taskList.size();
-    }
-
-    @Override
-    public Object getItem(int position) {
-        return taskList.get(position);
-    }
-
-    @Override
-    public long getItemId(int position) {
-        return position;
+    public ChecklistAdapter(Context context, ArrayList<ChecklistItem> checklistItems, DatabaseHelper databaseHelper) {
+        super(context, 0, checklistItems);
+        this.databaseHelper = databaseHelper;
     }
 
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         if (convertView == null) {
-            convertView = LayoutInflater.from(context).inflate(R.layout.item_checklist, parent, false);
+            convertView = LayoutInflater.from(getContext()).inflate(R.layout.item_checklist, parent, false);
         }
 
-        ChecklistItem task = taskList.get(position);
-
-        CheckBox checkBox = convertView.findViewById(R.id.taskCheckBox);
+        ChecklistItem item = getItem(position);
         TextView taskText = convertView.findViewById(R.id.taskText);
-        Button deleteButton = convertView.findViewById(R.id.deleteButton);
+        CheckBox checkBox = convertView.findViewById(R.id.itemCheckBox);
+        Button deleteButton = convertView.findViewById(R.id.deleteButton); // ✅ Fixed Button issue
 
-        taskText.setText(task.getTaskText());
-        checkBox.setChecked(task.isChecked());
+        taskText.setText(item.getTaskText());
+        checkBox.setChecked(item.isChecked());
 
-        checkBox.setOnCheckedChangeListener((buttonView, isChecked) -> task.setChecked(isChecked));
+        checkBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            item.setChecked(isChecked);
+            databaseHelper.updateChecklistItem(item);
+        });
 
         deleteButton.setOnClickListener(v -> {
-            taskList.remove(position);
+            databaseHelper.deleteChecklistItem(item);
+            remove(item);
             notifyDataSetChanged();
         });
 

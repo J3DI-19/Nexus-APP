@@ -38,7 +38,7 @@ public class AlarmService extends Service {
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("Alarm Playing")
                 .setContentText("Your alarm is ringing!")
-                .setSmallIcon(R.drawable.ic_alarm) // Change to your app's icon
+                .setSmallIcon(R.drawable.alarm) // Change to your app's icon
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .build();
@@ -48,7 +48,7 @@ public class AlarmService extends Service {
         // Initialize and play alarm sound
         mediaPlayer = MediaPlayer.create(this, R.raw.yo_phone_linging);
         if (mediaPlayer != null) {
-            mediaPlayer.setLooping(true);
+            mediaPlayer.setLooping(false);
             mediaPlayer.start();
             Log.d(TAG, "MediaPlayer started!");
         } else {

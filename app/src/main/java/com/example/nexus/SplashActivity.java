@@ -8,14 +8,25 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.ImageView;
 
 public class SplashActivity extends AppCompatActivity {
-
+    private static final int SPLASH_TIME = 60000;
+    private MediaPlayer mediaPlayer;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
+
+        // Keep splash screen active while the alarm rings
+        new Handler().postDelayed(() -> {
+            if (mediaPlayer != null) {
+                mediaPlayer.stop();
+                mediaPlayer.release();
+            }
+            finish(); // Close splash screen
+        }, SPLASH_TIME);
         Button startButton = findViewById(R.id.startLinkButton);
         TextView introText = findViewById(R.id.introText);
         TextView welcomeText = findViewById(R.id.welcomeText);

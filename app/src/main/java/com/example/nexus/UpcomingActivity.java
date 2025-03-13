@@ -4,8 +4,9 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteOpenHelper;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
@@ -21,7 +22,8 @@ public class UpcomingActivity extends AppCompatActivity {
     private DatabaseHelper databaseHelper;
     private ArrayList<Task> taskList;
     private TaskAdapter adapter;
-    private int sortMode = 0; // 0 = Default, 1 = Nearest Date, 2 = Latest Date, 3 = Priority High → Low, 4 = Priority Low → High
+    private int sortMode = 0;
+    private static final String TAG = "UpcomingActivity"; // Debugging
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,7 +35,7 @@ public class UpcomingActivity extends AppCompatActivity {
         databaseHelper = new DatabaseHelper(this);
 
         taskList = new ArrayList<>();
-        adapter = new TaskAdapter(this, taskList);
+        adapter = new TaskAdapter(UpcomingActivity.this, taskList); // ✅ FIXED CONTEXT REFERENCE
         taskListView.setAdapter(adapter);
 
         loadTasks();
@@ -51,14 +53,16 @@ public class UpcomingActivity extends AppCompatActivity {
     private void loadTasks() {
         taskList.clear();
         SQLiteDatabase db = databaseHelper.getReadableDatabase();
+
         Cursor cursor = db.rawQuery("SELECT date, title, description, priority FROM tasks", null);
+        Log.d(TAG, "Loading tasks... Found " + cursor.getCount() + " tasks.");
 
         while (cursor.moveToNext()) {
             taskList.add(new Task(
-                    cursor.getString(0),
-                    cursor.getString(1),
-                    cursor.getString(2),
-                    cursor.getString(3)
+                    cursor.getString(0), // Date
+                    cursor.getString(1), // Title
+                    cursor.getString(2), // Description
+                    cursor.getString(3)  // Priority
             ));
         }
         cursor.close();
@@ -128,26 +132,6 @@ public class UpcomingActivity extends AppCompatActivity {
                 .show();
     }
 
-    static class DatabaseHelper extends SQLiteOpenHelper {
-        private static final String DATABASE_NAME = "tasks.db";
-        private static final int DATABASE_VERSION = 1;
-
-        public DatabaseHelper(Context context) {
-            super(context, DATABASE_NAME, null, DATABASE_VERSION);
-        }
-
-        @Override
-        public void onCreate(SQLiteDatabase db) {
-            db.execSQL("CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, title TEXT, description TEXT, priority TEXT)");
-        }
-
-        @Override
-        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-            db.execSQL("DROP TABLE IF EXISTS tasks");
-            onCreate(db);
-        }
-    }
-
     static class Task {
         String date, title, description, priority;
 
@@ -161,7 +145,7 @@ public class UpcomingActivity extends AppCompatActivity {
 
     static class TaskAdapter extends ArrayAdapter<Task> {
         public TaskAdapter(Context context, ArrayList<Task> tasks) {
-            super(context, 0, tasks);
+            super(context, android.R.layout.simple_list_item_2, tasks);
         }
 
         @Override
@@ -170,8 +154,17 @@ public class UpcomingActivity extends AppCompatActivity {
                 convertView = View.inflate(getContext(), android.R.layout.simple_list_item_2, null);
             }
             Task task = getItem(position);
-            ((TextView) convertView.findViewById(android.R.id.text1)).setText(task.date);
-            ((TextView) convertView.findViewById(android.R.id.text2)).setText(task.title);
+
+            TextView text1 = convertView.findViewById(android.R.id.text1);
+            TextView text2 = convertView.findViewById(android.R.id.text2);
+
+            text1.setText(task.date);
+            text2.setText(task.title);
+
+            // ✅ Set text color to white
+            text1.setTextColor(Color.WHITE);
+            text2.setTextColor(Color.GRAY);
+
             return convertView;
         }
     }

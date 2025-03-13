@@ -47,17 +47,23 @@
         <activity android:name=".UpcomingActivity"/>
         <activity android:name=".AlarmsTimersActivity" android:exported="true"/>
         <activity android:name=".ChecklistActivity" android:exported="true"/>
+        <activity android:name=".AlarmScreenActivity" android:exported="true"/>
+
+        <!-- Foreground Alarm Service -->
+        <service
+            android:name=".AlarmService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false"/>
 
         <!-- Alarm Receiver -->
         <receiver android:name=".AlarmReceiver"
-            android:exported="true"
-            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
+            android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.ALARM"/>
+                <action android:name="com.example.nexus.ALARM_TRIGGERED"/>
             </intent-filter>
         </receiver>
 
+        <activity android:name=".TimerScreenActivity" android:exported="false" />
 
 
     </application>

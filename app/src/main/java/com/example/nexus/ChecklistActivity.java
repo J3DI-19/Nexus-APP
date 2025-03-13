@@ -5,39 +5,48 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
-import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ChecklistActivity extends AppCompatActivity {
-    private EditText inputTask;
-    private Button addTaskButton;
-    private ListView taskListView;
+    private ListView checklistListView;
     private ChecklistAdapter adapter;
-    private ArrayList<ChecklistItem> taskList;
+    private ArrayList<ChecklistItem> checklistItems;
+    private DatabaseHelper databaseHelper;
+    private EditText inputTask;
+    private Button addButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_checklist);
 
+        checklistListView = findViewById(R.id.checklistView);
         inputTask = findViewById(R.id.inputTask);
-        addTaskButton = findViewById(R.id.addTaskButton);
-        taskListView = findViewById(R.id.taskListView);
+        addButton = findViewById(R.id.addTaskButton);
+        databaseHelper = new DatabaseHelper(this);
 
-        taskList = new ArrayList<>();
-        adapter = new ChecklistAdapter(this, taskList);
-        taskListView.setAdapter(adapter);
+        // Load checklist items from database
+        loadChecklistItems();
 
-        addTaskButton.setOnClickListener(view -> {
+        // ✅ Using ArrayAdapter to fix ListView issue
+        adapter = new ChecklistAdapter(this, checklistItems, databaseHelper);
+        checklistListView.setAdapter(adapter);
+
+        addButton.setOnClickListener(v -> {
             String taskText = inputTask.getText().toString().trim();
             if (!taskText.isEmpty()) {
-                taskList.add(new ChecklistItem(taskText, false));
+                ChecklistItem newItem = new ChecklistItem(taskText, false);
+                checklistItems.add(newItem);
+                databaseHelper.insertChecklistItem(newItem);
                 adapter.notifyDataSetChanged();
                 inputTask.setText("");
-            } else {
-                Toast.makeText(this, "Enter a task", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void loadChecklistItems() {
+        checklistItems = new ArrayList<>(databaseHelper.getAllChecklistItems());
     }
 }

@@ -23,10 +23,15 @@ public class AlarmReceiver extends BroadcastReceiver {
         Intent serviceIntent = new Intent(context, AlarmService.class);
         context.startForegroundService(serviceIntent);
 
+        // Start Splash Screen when the alarm rings
+        Intent alarmScreenIntent = new Intent(context, AlarmScreenActivity.class);
+        alarmScreenIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(alarmScreenIntent);
+
         // Wake up the device
         PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        PowerManager.WakeLock wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
-                "Nexus:AlarmWakeLock");
+        PowerManager.WakeLock wakeLock = powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK, "Nexus:AlarmWakeLock");
         wakeLock.acquire(5 * 60 * 1000L);  // Hold wake lock for 5 minutes
 
         Log.d(TAG, "Wake lock acquired.");
