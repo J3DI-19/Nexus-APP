@@ -32,24 +32,24 @@
             android:id="@+id/addTimerButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:text="➕ Add Timer"
-            android:backgroundTint="@color/blue_500"
-            android:textColor="@android:color/white"
+            android:backgroundTint="@color/grey"
             android:padding="12dp"
-            android:layout_marginEnd="8dp" />
+            android:text="⏲️ Add Timer"
+            android:textColor="@color/black" />
 
         <!-- Button to add a new alarm -->
         <Button
             android:id="@+id/addAlarmButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="⏰ Add Alarm"
-            android:backgroundTint="@color/red_500"
-            android:textColor="@android:color/white"
+            android:backgroundTint="@color/grey"
             android:padding="12dp"
-            android:layout_marginStart="8dp" />
+            android:text="⏰ Add Alarm"
+            android:textColor="@color/black" />
     </LinearLayout>
 
 </RelativeLayout>

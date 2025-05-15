@@ -21,15 +21,16 @@
         android:id="@+id/enableCheckBox"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:buttonTint="@android:color/holo_blue_light" />
+        android:buttonTint="@color/grey" />
 
     <!-- Delete Button -->
     <Button
         android:id="@+id/deleteButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="❌"
-        android:backgroundTint="@android:color/holo_red_dark"
+        android:backgroundTint="@color/dark_grey"
+        android:padding="5dp"
+        android:text="✖"
         android:textColor="@android:color/white"
-        android:padding="8dp"/>
+        android:textSize="24sp" />
 </LinearLayout>

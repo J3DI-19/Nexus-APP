@@ -47,7 +47,7 @@
         <activity android:name=".UpcomingActivity"/>
         <activity android:name=".AlarmsTimersActivity" android:exported="true"/>
         <activity android:name=".ChecklistActivity" android:exported="true"/>
-        <activity android:name=".AlarmScreenActivity" android:exported="true"/>
+        <activity android:name=".AlarmSplashActivity" android:exported="true"/>
 
         <!-- Foreground Alarm Service -->
         <service

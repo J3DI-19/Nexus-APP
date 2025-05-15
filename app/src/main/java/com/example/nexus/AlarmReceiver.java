@@ -24,7 +24,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         context.startForegroundService(serviceIntent);
 
         // Start Splash Screen when the alarm rings
-        Intent alarmScreenIntent = new Intent(context, AlarmScreenActivity.class);
+        Intent alarmScreenIntent = new Intent(context, AlarmSplashActivity.class);
         alarmScreenIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(alarmScreenIntent);
 
