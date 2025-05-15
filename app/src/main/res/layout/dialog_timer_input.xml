@@ -10,28 +10,31 @@
         android:id="@+id/inputHours"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/dark_grey"
         android:hint="Hours"
         android:inputType="number"
         android:textColor="@android:color/white"
-        android:background="@color/dark_grey"/>
+        android:textColorHint="@color/grey" />
 
     <EditText
         android:id="@+id/inputMinutes"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/dark_grey"
         android:hint="Minutes"
         android:inputType="number"
         android:textColor="@android:color/white"
-        android:background="@color/dark_grey"/>
+        android:textColorHint="@color/grey" />
 
     <EditText
         android:id="@+id/inputSeconds"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/dark_grey"
         android:hint="Seconds"
         android:inputType="number"
         android:textColor="@android:color/white"
-        android:background="@color/dark_grey"/>
+        android:textColorHint="@color/grey" />
 
     <Button
         android:id="@+id/confirmButton"

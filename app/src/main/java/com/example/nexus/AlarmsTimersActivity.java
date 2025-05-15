@@ -32,8 +32,46 @@ public class AlarmsTimersActivity extends AppCompatActivity {
 
         Button addTimerButton = findViewById(R.id.addTimerButton);
         addTimerButton.setOnClickListener(v -> {
-            Intent intent = new Intent(AlarmsTimersActivity.this, TimerScreenActivity.class);
-            startActivity(intent);
+            TimerDialog.show(this, (hours, minutes, seconds) -> {
+                long totalMillis = (hours * 3600L + minutes * 60L + seconds) * 1000L;
+                DatabaseHelper db = new DatabaseHelper(this);
+                db.insertTimer(hours, minutes, seconds, true);
+
+                AlarmManager alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
+                Intent intent = new Intent(this, AlarmReceiver.class);
+                intent.setAction("com.example.nexus.ALARM_TRIGGERED");
+
+                PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                        this,
+                        (int) System.currentTimeMillis(),
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (!alarmManager.canScheduleExactAlarms()) {
+                        Toast.makeText(this, "Enable exact alarm permission in settings", Toast.LENGTH_LONG).show();
+                        startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM));
+                        return;
+                    }
+                }
+
+                try {
+                    long triggerTime = System.currentTimeMillis() + totalMillis;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
+                    } else {
+                        alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
+                    }
+
+                    Toast.makeText(this, "Timer set successfully!", Toast.LENGTH_SHORT).show();
+                    loadAlarmsAndTimers(); // Refresh the list
+                } catch (SecurityException e) {
+                    Toast.makeText(this, "Exact alarm permission not granted", Toast.LENGTH_LONG).show();
+                    e.printStackTrace();
+                }
+            });
+
         });
 
         databaseHelper = new DatabaseHelper(this);
@@ -130,4 +168,12 @@ public class AlarmsTimersActivity extends AppCompatActivity {
             startActivity(intent);
         }
     }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadAlarmsAndTimers(); // Refresh when returning
+    }
+
 }
+
