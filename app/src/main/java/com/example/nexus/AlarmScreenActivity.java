@@ -2,7 +2,9 @@ package com.example.nexus;
 
 import android.media.MediaPlayer;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ImageView;
+import android.widget.Button;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class AlarmScreenActivity extends AppCompatActivity {
@@ -23,6 +25,18 @@ public class AlarmScreenActivity extends AppCompatActivity {
             mediaPlayer.setLooping(false);
             mediaPlayer.start();
         }
+        // Add a button to stop the alarm
+        Button dismissButton = findViewById(R.id.dismissButton);
+        dismissButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (mediaPlayer != null) {
+                    mediaPlayer.stop();
+                    mediaPlayer.release();
+                }
+                finish(); // Close the activity
+            }
+        });
     }
 
     @Override

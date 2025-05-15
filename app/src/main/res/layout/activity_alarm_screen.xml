@@ -3,13 +3,22 @@
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
-    android:background="#000000">
+    android:background="#000000"
+    android:id="@+id/alarmLayout">
 
     <ImageView
         android:id="@+id/alarmImage"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="372dp"
         android:importantForAccessibility="no"
         android:src="@drawable/alarm" />
 
+    <Button
+        android:id="@+id/dismissButton"
+        android:layout_width="226dp"
+        android:layout_height="143dp"
+        android:layout_marginTop="20dp"
+        android:background="@color/white"
+        android:text="Dismiss"
+        android:textColor="@color/black" />
 </LinearLayout>
