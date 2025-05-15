@@ -8,6 +8,7 @@
     tools:context=".MainActivity">
 
     <!-- Top Text -->
+
     <TextView
         android:id="@+id/topText"
         android:layout_width="wrap_content"
@@ -103,12 +104,23 @@
             android:textSize="18sp" />
 
         <!-- Checklist Button (Moved to the Bottom) -->
+
         <Button
             android:id="@+id/checklistButton"
             android:layout_width="220dp"
             android:layout_height="60dp"
+            android:layout_marginBottom="16dp"
             android:backgroundTint="@color/grey"
             android:text="@string/checklist"
+            android:textColor="@color/black"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/notesButton"
+            android:layout_width="220dp"
+            android:layout_height="60dp"
+            android:backgroundTint="@color/grey"
+            android:text="@string/notes"
             android:textColor="@color/black"
             android:textSize="18sp" />
     </LinearLayout>

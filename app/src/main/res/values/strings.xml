@@ -54,6 +54,7 @@
     <string name="enter_task">Enter task</string>
     <string name="add_task">Add Task</string>
     <string name="dismiss">Dismiss</string>
+    <string name="notes">Notes</string>
     <string-array name="priority_options">
         <item>Low</item>
         <item>Medium</item>
