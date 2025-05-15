@@ -60,8 +60,11 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="com.example.nexus.ALARM_TRIGGERED"/>
+                <action android:name="com.example.nexus.CHECK_ALARM_PERMISSION"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
+
 
         <activity android:name=".TimerScreenActivity" android:exported="false" />
 

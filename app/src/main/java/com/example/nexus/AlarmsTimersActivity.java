@@ -10,9 +10,11 @@ import android.provider.Settings;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import java.util.Calendar;
 import java.util.List;
 
@@ -20,7 +22,7 @@ public class AlarmsTimersActivity extends AppCompatActivity {
     private AlarmManager alarmManager;
     private RecyclerView alarmTimerRecyclerView;
     private AlarmTimerAdapter adapter;
-    private DatabaseManager databaseManager;
+    private DatabaseHelper databaseHelper;
     private static final String TAG = "AlarmsTimersActivity";
 
     @Override
@@ -34,27 +36,38 @@ public class AlarmsTimersActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        databaseManager = new DatabaseManager(this);
+        databaseHelper = new DatabaseHelper(this);
         alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         alarmTimerRecyclerView = findViewById(R.id.alarmTimerRecyclerView);
         alarmTimerRecyclerView.setLayoutManager(new LinearLayoutManager(this));
 
-        loadAlarmsAndTimers(); // Load existing alarms
+        checkExactAlarmPermission(); // ✅ Check permission right at start
+        loadAlarmsAndTimers();       // Load existing alarms
 
         Button addAlarmButton = findViewById(R.id.addAlarmButton);
         addAlarmButton.setOnClickListener(v -> showAddAlarmDialog());
     }
 
+    private void checkExactAlarmPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (!alarmManager.canScheduleExactAlarms()) {
+                Toast.makeText(this, "Enable Exact Alarm Permission", Toast.LENGTH_LONG).show();
+                Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                startActivity(intent);
+            }
+        }
+    }
+
     private void loadAlarmsAndTimers() {
-        List<AlarmTimerItem> items = databaseManager.getAllAlarmsAndTimers();
+        List<AlarmTimerAdapter.AlarmTimerItem> items = databaseHelper.getAllAlarmsAndTimers();
         Log.d(TAG, "Loading alarms and timers: " + items.size() + " items found");
-        adapter = new AlarmTimerAdapter(this, items, databaseManager);
+        adapter = new AlarmTimerAdapter(this, items, databaseHelper);
         alarmTimerRecyclerView.setAdapter(adapter);
     }
 
     private void showAddAlarmDialog() {
         AlarmDialog.show(this, (time, repeatDays) -> {
-            long alarmId = databaseManager.addAlarm(time, repeatDays, true);
+            long alarmId = databaseHelper.insertAlarm(time, repeatDays, true);
             Log.d(TAG, "Inserted alarm into DB. ID: " + alarmId);
             loadAlarmsAndTimers(); // Refresh the UI
 
@@ -117,5 +130,4 @@ public class AlarmsTimersActivity extends AppCompatActivity {
             startActivity(intent);
         }
     }
-
 }
