@@ -10,25 +10,39 @@ import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "nexus.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
+    // Table Names
+    private static final String TABLE_NOTES = "notes";
     private static final String TABLE_TASKS = "tasks";
     private static final String TABLE_CHECKLIST = "checklist";
     private static final String TABLE_TIMERS = "timers";
     private static final String TABLE_ALARMS = "alarms";
 
+    // Common Columns
     private static final String COLUMN_ID = "id";
-    private static final String COLUMN_DATE = "date";
+
+    // Notes Columns
     private static final String COLUMN_TITLE = "title";
+    private static final String COLUMN_BODY = "body";
+
+    // Task Columns
+    private static final String COLUMN_DATE = "date";
     private static final String COLUMN_DESCRIPTION = "description";
     private static final String COLUMN_PRIORITY = "priority";
     private static final String COLUMN_TYPE = "type";
+
+    // Checklist Columns
     private static final String COLUMN_TASK = "task";
     private static final String COLUMN_IS_CHECKED = "is_checked";
+
+    // Timer Columns
     private static final String COLUMN_HOURS = "hours";
     private static final String COLUMN_MINUTES = "minutes";
     private static final String COLUMN_SECONDS = "seconds";
     private static final String COLUMN_IS_ENABLED = "is_enabled";
+
+    // Alarm Columns
     private static final String COLUMN_TIME = "time";
     private static final String COLUMN_REPEAT_DAYS = "repeat_days";
 
@@ -38,6 +52,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_NOTES + " (" +
+                COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                COLUMN_TITLE + " TEXT NOT NULL, " +
+                COLUMN_BODY + " TEXT NOT NULL)");
+
         db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_TASKS + " (" +
                 COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 COLUMN_DATE + " TEXT NOT NULL, " +
@@ -67,15 +86,43 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion < 3) {
-            db.execSQL("DROP TABLE IF EXISTS " + TABLE_TASKS);
-            db.execSQL("DROP TABLE IF EXISTS " + TABLE_CHECKLIST);
-            db.execSQL("DROP TABLE IF EXISTS " + TABLE_TIMERS);
-            db.execSQL("DROP TABLE IF EXISTS " + TABLE_ALARMS);
-            onCreate(db);
+        if (oldVersion < 4) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_NOTES + " (" +
+                    COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COLUMN_TITLE + " TEXT NOT NULL, " +
+                    COLUMN_BODY + " TEXT NOT NULL)");
         }
     }
 
+    // Notes methods
+    public long insertNote(String title, String body) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_TITLE, title);
+        values.put(COLUMN_BODY, body);
+        long result = db.insert(TABLE_NOTES, null, values);
+        db.close();
+        return result;
+    }
+
+    public List<NotesActivity.Note> getAllNotes() {
+        List<NotesActivity.Note> notes = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_NOTES, null);
+
+        while (cursor.moveToNext()) {
+            int id = cursor.getInt(0);
+            String title = cursor.getString(1);
+            String body = cursor.getString(2);
+            notes.add(new NotesActivity.Note(id, title, body));
+        }
+
+        cursor.close();
+        db.close();
+        return notes;
+    }
+
+    // Task methods
     public long insertTask(String date, String title, String description, String priority, String type) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -106,6 +153,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return taskList;
     }
 
+    // Checklist methods
     public void insertChecklistItem(ChecklistItem item) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -141,6 +189,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.close();
     }
 
+    // Timer methods
     public long insertTimer(int hours, int minutes, int seconds, boolean isEnabled) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -153,6 +202,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
+    // Alarm methods
     public long insertAlarm(String time, String repeatDays, boolean isEnabled) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -164,6 +214,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
+    // Fetch alarms and timers together
+    public List<AlarmTimerAdapter.AlarmTimerItem> getAllAlarmsAndTimers() {
+        List<AlarmTimerAdapter.AlarmTimerItem> itemList = new ArrayList<>();
+        itemList.addAll(getAllAlarms());
+        itemList.addAll(getAllTimers());
+        return itemList;
+    }
+
+    // Fetch all alarms
     public List<AlarmTimerAdapter.AlarmTimerItem> getAllAlarms() {
         List<AlarmTimerAdapter.AlarmTimerItem> alarmList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -180,6 +239,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return alarmList;
     }
 
+    // Fetch all timers
     public List<AlarmTimerAdapter.AlarmTimerItem> getAllTimers() {
         List<AlarmTimerAdapter.AlarmTimerItem> timerList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -196,13 +256,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cursor.close();
         db.close();
         return timerList;
-    }
-
-    public List<AlarmTimerAdapter.AlarmTimerItem> getAllAlarmsAndTimers() {
-        List<AlarmTimerAdapter.AlarmTimerItem> itemList = new ArrayList<>();
-        itemList.addAll(getAllAlarms());
-        itemList.addAll(getAllTimers());
-        return itemList;
     }
 
     public void deleteAlarmOrTimer(long id) {

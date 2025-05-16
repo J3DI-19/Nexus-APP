@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/notesTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="8dp"
+        android:text="Your                 Notes"
+        android:textColor="#FFFFFF"
+        android:textSize="22sp" />
+
+    <ListView
+        android:id="@+id/notesListView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_above="@+id/createNoteButton"
+        android:layout_below="@id/notesTitle"
+        android:layout_marginTop="8dp"
+        android:background="#1E1E1E"
+        android:divider="@android:color/darker_gray"
+        android:dividerHeight="1dp"
+        android:padding="4dp"
+        android:textFilterEnabled="false" />
+
+    <Button
+        android:id="@+id/createNoteButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:backgroundTint="@color/grey"
+        android:elevation="4dp"
+        android:text="+ Create New Note"
+        android:textAllCaps="false"
+        android:textColor="@color/black" />
+</RelativeLayout>

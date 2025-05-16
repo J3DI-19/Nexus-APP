@@ -19,6 +19,7 @@ public class MainActivity extends AppCompatActivity {
         // Buttons
         Button calendarButton = findViewById(R.id.calendarButton);
         Button checklistButton = findViewById(R.id.checklistButton);
+        Button notesButton = findViewById(R.id.notesButton);
         Button alarmsTimersButton = findViewById(R.id.alarmsTimersButton);
         Button quickAddButton = findViewById(R.id.quickAddButton);
         Button upcomingButton = findViewById(R.id.upcomingButton);
@@ -36,6 +37,12 @@ public class MainActivity extends AppCompatActivity {
         // Checklist Button Click
         checklistButton.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, ChecklistActivity.class);
+            startActivity(intent);
+        });
+
+        // Notes Button Click
+        notesButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, NotesActivity.class);
             startActivity(intent);
         });
 

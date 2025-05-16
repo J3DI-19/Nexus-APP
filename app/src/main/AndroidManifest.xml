@@ -4,6 +4,8 @@
     package="com.example.nexus">
 
     <!-- Permissions -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
@@ -48,6 +50,8 @@
         <activity android:name=".AlarmsTimersActivity" android:exported="true"/>
         <activity android:name=".ChecklistActivity" android:exported="true"/>
         <activity android:name=".AlarmSplashActivity" android:exported="true"/>
+        <activity android:name=".NotesActivity"/>
+        <activity android:name=".CreateNoteActivity"/>
 
         <!-- Foreground Alarm Service -->
         <service
