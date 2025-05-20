@@ -22,9 +22,15 @@ public class AlarmReceiver extends BroadcastReceiver {
         String alarmTime = intent.getStringExtra("alarm_time");
         Log.d(TAG, "Alarm time received: " + alarmTime);
 
-        // Show a toast for immediate visual feedback (will only show if app is foreground or system allows)
+        // Show a toast for immediate visual feedback (if system allows)
         Toast.makeText(context, "Alarm Triggered! Time: " + alarmTime, Toast.LENGTH_LONG).show();
 
+        // Launch AlarmSplashActivity
+        Intent splashIntent = new Intent(context, AlarmSplashActivity.class);
+        splashIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); // Important when starting activity from receiver
+        context.startActivity(splashIntent);
+
+        // Create notification channel and show notification
         createNotificationChannel(context);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
