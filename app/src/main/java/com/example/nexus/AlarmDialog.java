@@ -71,7 +71,7 @@ public class AlarmDialog {
 
             // Use your AlarmManagerUtil to set the alarm
             int alarmId = timeSelected[0].hashCode();  // Or your own unique ID logic
-            AlarmManagerUtil.setAlarm(context, hourSelected[0], minuteSelected[0], alarmId, timeSelected[0]);
+            AlarmManagerUtil.setRepeatingAlarmsForDays(context, hourSelected[0], minuteSelected[0], timeSelected[0], repeatDays);
 
             Toast.makeText(context, "Alarm set for " + timeSelected[0], Toast.LENGTH_SHORT).show();
 

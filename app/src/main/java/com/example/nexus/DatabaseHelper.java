@@ -92,9 +92,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_TITLE + " TEXT NOT NULL, " +
                     COLUMN_BODY + " TEXT NOT NULL)");
         }
+        // You can add future upgrade logic here if needed
     }
 
-    // Notes methods
+    // --- Notes methods ---
     public long insertNote(String title, String body) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -122,7 +123,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return notes;
     }
 
-    // Task methods
+    // --- Task methods ---
     public long insertTask(String date, String title, String description, String priority, String type) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -153,7 +154,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return taskList;
     }
 
-    // Checklist methods
+    // --- Checklist methods ---
     public void insertChecklistItem(ChecklistItem item) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -189,7 +190,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.close();
     }
 
-    // Timer methods
+    // --- Timer methods ---
     public long insertTimer(int hours, int minutes, int seconds, boolean isEnabled) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -202,7 +203,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    // Alarm methods
+    // --- Alarm methods ---
     public long insertAlarm(String time, String repeatDays, boolean isEnabled) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -214,7 +215,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    // Fetch alarms and timers together
+    // --- Fetch alarms and timers together ---
     public List<AlarmTimerAdapter.AlarmTimerItem> getAllAlarmsAndTimers() {
         List<AlarmTimerAdapter.AlarmTimerItem> itemList = new ArrayList<>();
         itemList.addAll(getAllAlarms());
@@ -222,16 +223,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return itemList;
     }
 
-    // Fetch all alarms
+    // --- Fetch all alarms ---
     public List<AlarmTimerAdapter.AlarmTimerItem> getAllAlarms() {
         List<AlarmTimerAdapter.AlarmTimerItem> alarmList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_ALARMS, null);
         while (cursor.moveToNext()) {
-            int id = cursor.getInt(0);
-            String time = cursor.getString(1);
-            String repeatDays = cursor.getString(2);
-            boolean isEnabled = cursor.getInt(3) == 1;
+            int id = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID));
+            String time = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TIME));
+            String repeatDays = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_REPEAT_DAYS));
+            boolean isEnabled = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IS_ENABLED)) == 1;
             alarmList.add(new AlarmTimerAdapter.AlarmTimerItem(id, time, "Alarm", repeatDays, isEnabled));
         }
         cursor.close();
@@ -239,17 +240,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return alarmList;
     }
 
-    // Fetch all timers
+    // --- Fetch all timers ---
     public List<AlarmTimerAdapter.AlarmTimerItem> getAllTimers() {
         List<AlarmTimerAdapter.AlarmTimerItem> timerList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_TIMERS, null);
         while (cursor.moveToNext()) {
-            int id = cursor.getInt(0);
-            int hours = cursor.getInt(1);
-            int minutes = cursor.getInt(2);
-            int seconds = cursor.getInt(3);
-            boolean isEnabled = cursor.getInt(4) == 1;
+            int id = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID));
+            int hours = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_HOURS));
+            int minutes = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_MINUTES));
+            int seconds = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_SECONDS));
+            boolean isEnabled = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IS_ENABLED)) == 1;
             String label = String.format("%02d:%02d:%02d Timer", hours, minutes, seconds);
             timerList.add(new AlarmTimerAdapter.AlarmTimerItem(id, label, "Timer", "", isEnabled));
         }
@@ -258,10 +259,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return timerList;
     }
 
+    // --- Delete alarm or timer by id ---
     public void deleteAlarmOrTimer(long id) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(TABLE_ALARMS, COLUMN_ID + "=?", new String[]{String.valueOf(id)});
         db.delete(TABLE_TIMERS, COLUMN_ID + "=?", new String[]{String.valueOf(id)});
+        db.close();
+    }
+
+    // --- Update enabled status for alarm or timer ---
+    public void updateEnabledStatus(long id, boolean isEnabled) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_IS_ENABLED, isEnabled ? 1 : 0);
+        db.update(TABLE_ALARMS, values, COLUMN_ID + "=?", new String[]{String.valueOf(id)});
+        db.update(TABLE_TIMERS, values, COLUMN_ID + "=?", new String[]{String.valueOf(id)});
         db.close();
     }
 }

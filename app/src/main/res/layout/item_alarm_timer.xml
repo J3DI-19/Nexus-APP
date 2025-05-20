@@ -6,15 +6,31 @@
     android:padding="10dp"
     android:background="@color/black">
 
-    <!-- Name of the alarm or timer -->
-    <TextView
-        android:id="@+id/nameTextView"
+    <!-- Container for text views -->
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textColor="@android:color/white"
-        android:textSize="16sp"
-        android:text="Alarm/Timer Name" />
+        android:orientation="vertical">
+
+        <!-- Time and Type -->
+        <TextView
+            android:id="@+id/nameTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:text="12:00 [Alarm]" />
+
+        <!-- Repeat Days -->
+        <TextView
+            android:id="@+id/repeatTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/darker_gray"
+            android:textSize="14sp"
+            android:text="Repeats: Mon, Tue" />
+    </LinearLayout>
 
     <!-- Enable/Disable Checkbox -->
     <CheckBox

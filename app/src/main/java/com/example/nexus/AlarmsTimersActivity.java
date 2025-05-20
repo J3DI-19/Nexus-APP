@@ -18,69 +18,40 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.Calendar;
 import java.util.List;
 
-public class AlarmsTimersActivity extends AppCompatActivity {
+public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTimerAdapter.OnEnableToggleListener {
+    private static final String TAG = "AlarmsTimersActivity";
+
     private AlarmManager alarmManager;
     private RecyclerView alarmTimerRecyclerView;
     private AlarmTimerAdapter adapter;
     private DatabaseHelper databaseHelper;
-    private static final String TAG = "AlarmsTimersActivity";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_alarmstimers);
 
+        databaseHelper = new DatabaseHelper(this);
+        alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+
+        alarmTimerRecyclerView = findViewById(R.id.alarmTimerRecyclerView);
+        alarmTimerRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+
+        checkExactAlarmPermission(); // Check permission
+
+        loadAlarmsAndTimers(); // Load and show existing alarms/timers
+
         Button addTimerButton = findViewById(R.id.addTimerButton);
         addTimerButton.setOnClickListener(v -> {
             TimerDialog.show(this, (hours, minutes, seconds) -> {
                 long totalMillis = (hours * 3600L + minutes * 60L + seconds) * 1000L;
-                DatabaseHelper db = new DatabaseHelper(this);
-                db.insertTimer(hours, minutes, seconds, true);
+                databaseHelper.insertTimer(hours, minutes, seconds, true);
 
-                AlarmManager alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
-                Intent intent = new Intent(this, AlarmReceiver.class);
-                intent.setAction("com.example.nexus.ALARM_TRIGGERED");
+                Toast.makeText(this, "Timer added. Enable it to start.", Toast.LENGTH_SHORT).show();
 
-                PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                        this,
-                        (int) System.currentTimeMillis(),
-                        intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                );
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (!alarmManager.canScheduleExactAlarms()) {
-                        Toast.makeText(this, "Enable exact alarm permission in settings", Toast.LENGTH_LONG).show();
-                        startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM));
-                        return;
-                    }
-                }
-
-                try {
-                    long triggerTime = System.currentTimeMillis() + totalMillis;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
-                    } else {
-                        alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
-                    }
-
-                    Toast.makeText(this, "Timer set successfully!", Toast.LENGTH_SHORT).show();
-                    loadAlarmsAndTimers(); // Refresh the list
-                } catch (SecurityException e) {
-                    Toast.makeText(this, "Exact alarm permission not granted", Toast.LENGTH_LONG).show();
-                    e.printStackTrace();
-                }
+                loadAlarmsAndTimers(); // Refresh UI
             });
-
         });
-
-        databaseHelper = new DatabaseHelper(this);
-        alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-        alarmTimerRecyclerView = findViewById(R.id.alarmTimerRecyclerView);
-        alarmTimerRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-
-        checkExactAlarmPermission(); // ✅ Check permission right at start
-        loadAlarmsAndTimers();       // Load existing alarms
 
         Button addAlarmButton = findViewById(R.id.addAlarmButton);
         addAlarmButton.setOnClickListener(v -> showAddAlarmDialog());
@@ -99,7 +70,8 @@ public class AlarmsTimersActivity extends AppCompatActivity {
     private void loadAlarmsAndTimers() {
         List<AlarmTimerAdapter.AlarmTimerItem> items = databaseHelper.getAllAlarmsAndTimers();
         Log.d(TAG, "Loading alarms and timers: " + items.size() + " items found");
-        adapter = new AlarmTimerAdapter(this, items, databaseHelper);
+
+        adapter = new AlarmTimerAdapter(this, items, databaseHelper, this);
         alarmTimerRecyclerView.setAdapter(adapter);
     }
 
@@ -107,10 +79,7 @@ public class AlarmsTimersActivity extends AppCompatActivity {
         AlarmDialog.show(this, (time, repeatDays) -> {
             long alarmId = databaseHelper.insertAlarm(time, repeatDays, true);
             Log.d(TAG, "Inserted alarm into DB. ID: " + alarmId);
-            loadAlarmsAndTimers(); // Refresh the UI
-
-            long triggerTime = getTriggerTime(time);
-            setExactAlarm(triggerTime);
+            loadAlarmsAndTimers(); // Refresh UI
         });
     }
 
@@ -132,22 +101,55 @@ public class AlarmsTimersActivity extends AppCompatActivity {
         return alarmTime.getTimeInMillis();
     }
 
-    private void setExactAlarm(long triggerTime) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (!alarmManager.canScheduleExactAlarms()) {
-                Log.e(TAG, "Exact alarm permission is NOT granted!");
-                Toast.makeText(this, "Grant exact alarm permission in settings!", Toast.LENGTH_LONG).show();
-                requestExactAlarmPermission();
-                return;
-            }
+    // Called when user toggles enable checkbox in adapter
+    @Override
+    public void onEnableToggled(AlarmTimerAdapter.AlarmTimerItem item, boolean isEnabled) {
+        if (isEnabled) {
+            scheduleAlarmOrTimer(item);
+        } else {
+            cancelAlarmOrTimer(item);
+        }
+    }
+
+    // Called when user deletes alarm/timer in adapter
+    @Override
+    public void onDeleteRequested(AlarmTimerAdapter.AlarmTimerItem item) {
+        if (item.isEnabled()) {
+            cancelAlarmOrTimer(item);
+        }
+    }
+
+    private void scheduleAlarmOrTimer(AlarmTimerAdapter.AlarmTimerItem item) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+            Toast.makeText(this, "Please grant exact alarm permission", Toast.LENGTH_LONG).show();
+            requestExactAlarmPermission();
+            return;
         }
 
         try {
             Intent intent = new Intent(this, AlarmReceiver.class);
             intent.setAction("com.example.nexus.ALARM_TRIGGERED");
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(this, (int) triggerTime, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            Log.d(TAG, "Scheduling exact alarm at: " + triggerTime);
+            // Use unique request code based on item ID for pending intent
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(this, (int) item.getId(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            long triggerTime;
+
+            if (item.getType().equals("Timer")) {
+                // For timers, calculate triggerTime as current + duration
+                String[] parts = item.getTime().split(":");
+                int hours = Integer.parseInt(parts[0]);
+                int minutes = Integer.parseInt(parts[1]);
+                int seconds = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+
+                long totalMillis = (hours * 3600L + minutes * 60L + seconds) * 1000L;
+                triggerTime = System.currentTimeMillis() + totalMillis;
+            } else {
+                // For alarms, calculate triggerTime based on time string
+                triggerTime = getTriggerTime(item.getTime());
+            }
+
+            Log.d(TAG, "Scheduling alarm/timer (ID " + item.getId() + ") at: " + triggerTime);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
@@ -155,10 +157,28 @@ public class AlarmsTimersActivity extends AppCompatActivity {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
             }
 
-            Log.d(TAG, "Alarm set successfully!");
-            loadAlarmsAndTimers();
+            Toast.makeText(this, item.getType() + " enabled", Toast.LENGTH_SHORT).show();
+
         } catch (SecurityException e) {
-            Log.e(TAG, "SecurityException when setting alarm: " + e.getMessage());
+            Log.e(TAG, "Failed to schedule alarm/timer: " + e.getMessage());
+            Toast.makeText(this, "Permission denied to set alarm/timer", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void cancelAlarmOrTimer(AlarmTimerAdapter.AlarmTimerItem item) {
+        try {
+            Intent intent = new Intent(this, AlarmReceiver.class);
+            intent.setAction("com.example.nexus.ALARM_TRIGGERED");
+
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(this, (int) item.getId(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            alarmManager.cancel(pendingIntent);
+
+            Toast.makeText(this, item.getType() + " disabled", Toast.LENGTH_SHORT).show();
+
+            Log.d(TAG, "Canceled alarm/timer with ID " + item.getId());
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to cancel alarm/timer: " + e.getMessage());
         }
     }
 
@@ -172,8 +192,6 @@ public class AlarmsTimersActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        loadAlarmsAndTimers(); // Refresh when returning
+        loadAlarmsAndTimers(); // Refresh UI in case user granted permissions or changed alarms
     }
-
 }
-
