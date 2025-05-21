@@ -19,7 +19,7 @@ public class AlarmSplashActivity extends AppCompatActivity {
         alarmImage.setImageResource(R.drawable.alarm);
 
         // Play alarm sound
-        mediaPlayer = MediaPlayer.create(this, R.raw.yo_phone_linging);
+        mediaPlayer = MediaPlayer.create(this, R.raw.alarm);
         if (mediaPlayer != null) {
             mediaPlayer.setLooping(true); // or false if you don't want loop
             mediaPlayer.start();

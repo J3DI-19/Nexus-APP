@@ -37,19 +37,16 @@ public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTime
         alarmTimerRecyclerView = findViewById(R.id.alarmTimerRecyclerView);
         alarmTimerRecyclerView.setLayoutManager(new LinearLayoutManager(this));
 
-        checkExactAlarmPermission(); // Check permission
-
-        loadAlarmsAndTimers(); // Load and show existing alarms/timers
+        checkExactAlarmPermission();
+        loadAlarmsAndTimers();
 
         Button addTimerButton = findViewById(R.id.addTimerButton);
         addTimerButton.setOnClickListener(v -> {
             TimerDialog.show(this, (hours, minutes, seconds) -> {
                 long totalMillis = (hours * 3600L + minutes * 60L + seconds) * 1000L;
-                databaseHelper.insertTimer(hours, minutes, seconds, true);
-
+                databaseHelper.insertTimer(hours, minutes, seconds, false);
                 Toast.makeText(this, "Timer added. Enable it to start.", Toast.LENGTH_SHORT).show();
-
-                loadAlarmsAndTimers(); // Refresh UI
+                loadAlarmsAndTimers();
             });
         });
 
@@ -79,7 +76,7 @@ public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTime
         AlarmDialog.show(this, (time, repeatDays) -> {
             long alarmId = databaseHelper.insertAlarm(time, repeatDays, true);
             Log.d(TAG, "Inserted alarm into DB. ID: " + alarmId);
-            loadAlarmsAndTimers(); // Refresh UI
+            loadAlarmsAndTimers();
         });
     }
 
@@ -101,7 +98,6 @@ public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTime
         return alarmTime.getTimeInMillis();
     }
 
-    // Called when user toggles enable checkbox in adapter
     @Override
     public void onEnableToggled(AlarmTimerAdapter.AlarmTimerItem item, boolean isEnabled) {
         if (isEnabled) {
@@ -111,7 +107,6 @@ public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTime
         }
     }
 
-    // Called when user deletes alarm/timer in adapter
     @Override
     public void onDeleteRequested(AlarmTimerAdapter.AlarmTimerItem item) {
         if (item.isEnabled()) {
@@ -127,25 +122,26 @@ public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTime
         }
 
         try {
-            Intent intent = new Intent(this, AlarmReceiver.class);
-            intent.setAction("com.example.nexus.ALARM_TRIGGERED");
+            Intent intent;
+            if (item.getType().equals("Timer")) {
+                intent = new Intent(this, TimerReceiver.class);
+                intent.setAction("com.example.nexus.TIMER_ENDED");
+            } else {
+                intent = new Intent(this, AlarmReceiver.class);
+                intent.setAction("com.example.nexus.ALARM_TRIGGERED");
+            }
 
-            // Use unique request code based on item ID for pending intent
             PendingIntent pendingIntent = PendingIntent.getBroadcast(this, (int) item.getId(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             long triggerTime;
-
             if (item.getType().equals("Timer")) {
-                // For timers, calculate triggerTime as current + duration
                 String[] parts = item.getTime().split(":");
                 int hours = Integer.parseInt(parts[0]);
                 int minutes = Integer.parseInt(parts[1]);
                 int seconds = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
-
                 long totalMillis = (hours * 3600L + minutes * 60L + seconds) * 1000L;
                 triggerTime = System.currentTimeMillis() + totalMillis;
             } else {
-                // For alarms, calculate triggerTime based on time string
                 triggerTime = getTriggerTime(item.getTime());
             }
 
@@ -167,15 +163,20 @@ public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTime
 
     private void cancelAlarmOrTimer(AlarmTimerAdapter.AlarmTimerItem item) {
         try {
-            Intent intent = new Intent(this, AlarmReceiver.class);
-            intent.setAction("com.example.nexus.ALARM_TRIGGERED");
+            Intent intent;
+            if (item.getType().equals("Timer")) {
+                intent = new Intent(this, TimerReceiver.class);
+                intent.setAction("com.example.nexus.TIMER_ENDED");
+            } else {
+                intent = new Intent(this, AlarmReceiver.class);
+                intent.setAction("com.example.nexus.ALARM_TRIGGERED");
+            }
 
             PendingIntent pendingIntent = PendingIntent.getBroadcast(this, (int) item.getId(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             alarmManager.cancel(pendingIntent);
 
             Toast.makeText(this, item.getType() + " disabled", Toast.LENGTH_SHORT).show();
-
             Log.d(TAG, "Canceled alarm/timer with ID " + item.getId());
         } catch (Exception e) {
             Log.e(TAG, "Failed to cancel alarm/timer: " + e.getMessage());
@@ -192,6 +193,6 @@ public class AlarmsTimersActivity extends AppCompatActivity implements AlarmTime
     @Override
     protected void onResume() {
         super.onResume();
-        loadAlarmsAndTimers(); // Refresh UI in case user granted permissions or changed alarms
+        loadAlarmsAndTimers();
     }
 }

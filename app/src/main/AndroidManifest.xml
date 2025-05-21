@@ -66,6 +66,12 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".TimerReceiver" android:exported="true"/>
+
+        <activity android:name=".TimerSplashActivity"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"/>
+
+
 
     </application>
 

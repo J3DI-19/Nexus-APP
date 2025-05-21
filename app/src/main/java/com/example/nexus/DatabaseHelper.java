@@ -251,13 +251,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int minutes = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_MINUTES));
             int seconds = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_SECONDS));
             boolean isEnabled = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IS_ENABLED)) == 1;
-            String label = String.format("%02d:%02d:%02d Timer", hours, minutes, seconds);
+
+            // Format time without appending any text
+            String label = String.format("%02d:%02d:%02d", hours, minutes, seconds);
+
             timerList.add(new AlarmTimerAdapter.AlarmTimerItem(id, label, "Timer", "", isEnabled));
         }
         cursor.close();
         db.close();
         return timerList;
     }
+
 
     // --- Delete alarm or timer by id ---
     public void deleteAlarmOrTimer(long id) {
