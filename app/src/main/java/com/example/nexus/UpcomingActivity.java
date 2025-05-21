@@ -23,7 +23,7 @@ public class UpcomingActivity extends AppCompatActivity {
     private ArrayList<Task> taskList;
     private TaskAdapter adapter;
     private int sortMode = 0;
-    private static final String TAG = "UpcomingActivity"; // Debugging
+    private static final String TAG = "UpcomingActivity";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,7 +35,7 @@ public class UpcomingActivity extends AppCompatActivity {
         databaseHelper = new DatabaseHelper(this);
 
         taskList = new ArrayList<>();
-        adapter = new TaskAdapter(UpcomingActivity.this, taskList); // ✅ FIXED CONTEXT REFERENCE
+        adapter = new TaskAdapter(UpcomingActivity.this, taskList);
         taskListView.setAdapter(adapter);
 
         loadTasks();
@@ -47,7 +47,7 @@ public class UpcomingActivity extends AppCompatActivity {
         });
 
         taskListView.setOnItemClickListener((parent, view, position, id) ->
-                showDescription(taskList.get(position).description));
+                showDescription(taskList.get(position)));
     }
 
     private void loadTasks() {
@@ -59,10 +59,10 @@ public class UpcomingActivity extends AppCompatActivity {
 
         while (cursor.moveToNext()) {
             taskList.add(new Task(
-                    cursor.getString(0), // Date
-                    cursor.getString(1), // Title
-                    cursor.getString(2), // Description
-                    cursor.getString(3)  // Priority
+                    cursor.getString(0),
+                    cursor.getString(1),
+                    cursor.getString(2),
+                    cursor.getString(3)
             ));
         }
         cursor.close();
@@ -124,12 +124,26 @@ public class UpcomingActivity extends AppCompatActivity {
         }
     }
 
-    private void showDescription(String description) {
+    private void showDescription(Task task) {
         new AlertDialog.Builder(this)
-                .setTitle("Task/Event Description")
-                .setMessage(description)
+                .setTitle(task.title)
+                .setMessage(task.description)
                 .setPositiveButton("OK", null)
+                .setNegativeButton("Delete", (dialog, which) -> deleteTask(task))
                 .show();
+    }
+
+    private void deleteTask(Task task) {
+        SQLiteDatabase db = databaseHelper.getWritableDatabase();
+        int rowsDeleted = db.delete("tasks", "title = ? AND description = ?", new String[]{task.title, task.description});
+        db.close();
+
+        if (rowsDeleted > 0) {
+            Toast.makeText(this, "Task deleted", Toast.LENGTH_SHORT).show();
+            loadTasks(); // Refresh list
+        } else {
+            Toast.makeText(this, "Failed to delete task", Toast.LENGTH_SHORT).show();
+        }
     }
 
     static class Task {
@@ -161,7 +175,6 @@ public class UpcomingActivity extends AppCompatActivity {
             text1.setText(task.date);
             text2.setText(task.title);
 
-            // ✅ Set text color to white
             text1.setTextColor(Color.WHITE);
             text2.setTextColor(Color.GRAY);
 

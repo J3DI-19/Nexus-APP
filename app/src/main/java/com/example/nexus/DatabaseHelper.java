@@ -280,4 +280,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.update(TABLE_TIMERS, values, COLUMN_ID + "=?", new String[]{String.valueOf(id)});
         db.close();
     }
+
+    public void deleteNote(int noteId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.delete(TABLE_NOTES, COLUMN_ID + "=?", new String[]{String.valueOf(noteId)});
+        db.close();
+    }
+
+    public void deleteTask(int taskId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.delete(TABLE_TASKS, COLUMN_ID + "=?", new String[]{String.valueOf(taskId)});
+        db.close();
+    }
+
 }
