@@ -2,16 +2,32 @@ package com.example.nexus;
 
 import android.media.MediaPlayer;
 import android.os.Bundle;
+import android.content.Intent;
+import android.util.Log;
 import android.widget.ImageView;
 import android.widget.Button;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class AlarmSplashActivity extends AppCompatActivity {
     private MediaPlayer mediaPlayer;
+    private static final String TAG = "AlarmSplashActivity";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Check for required intent extra
+        Intent intent = getIntent();
+        String alarmTime = intent.getStringExtra("alarm_time");
+
+        if (alarmTime == null) {
+            Log.w(TAG, "Launched without alarm_time. Finishing.");
+            Toast.makeText(this, "Invalid alarm launch.", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_alarm_splash); // Using splash layout
 
         // Set image if needed (optional if already defined in XML)
@@ -41,7 +57,9 @@ public class AlarmSplashActivity extends AppCompatActivity {
 
     private void stopAndReleaseMediaPlayer() {
         if (mediaPlayer != null) {
-            mediaPlayer.stop();
+            if (mediaPlayer.isPlaying()) {
+                mediaPlayer.stop();
+            }
             mediaPlayer.release();
             mediaPlayer = null;
         }

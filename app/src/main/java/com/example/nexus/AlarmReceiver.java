@@ -22,6 +22,12 @@ public class AlarmReceiver extends BroadcastReceiver {
         String alarmTime = intent.getStringExtra("alarm_time");
         Log.d(TAG, "Alarm time received: " + alarmTime);
 
+        // Block if alarm_time is null
+        if (alarmTime == null) {
+            Log.w("AlarmReceiver", "Received alarm without alarm_time. Skipping notification.");
+            return;
+        }
+
         // Show a toast for immediate visual feedback (if system allows)
         Toast.makeText(context, "Alarm Triggered! Time: " + alarmTime, Toast.LENGTH_LONG).show();
 
