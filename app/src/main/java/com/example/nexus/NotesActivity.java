@@ -8,6 +8,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,19 +35,6 @@ public class NotesActivity extends AppCompatActivity {
             Intent intent = new Intent(NotesActivity.this, CreateNoteActivity.class);
             startActivity(intent);
         });
-
-        // Set click listener for the ListView items
-        notesListView.setOnItemClickListener((parent, view, position, id) -> {
-            // Get the selected note
-            Note selectedNote = allNotes.get(position);
-
-            // Create an intent to open CreateNoteActivity with the note's data
-            Intent intent = new Intent(NotesActivity.this, CreateNoteActivity.class);
-            intent.putExtra("note_id", selectedNote.getId());  // Pass the note ID
-            intent.putExtra("note_title", selectedNote.getTitle());  // Pass the note title
-            intent.putExtra("note_body", selectedNote.getBody());  // Pass the note body
-            startActivity(intent);  // Open CreateNoteActivity with the note data
-        });
     }
 
     @Override
@@ -63,21 +51,46 @@ public class NotesActivity extends AppCompatActivity {
             noteTitles.add(note.getTitle());
         }
 
-        // Using a custom ArrayAdapter to set the text color
         adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, noteTitles) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
                 View view = super.getView(position, convertView, parent);
                 TextView text = view.findViewById(android.R.id.text1);
-
-                // Set custom text color here
-                text.setTextColor(getResources().getColor(R.color.white)); // Replace with your color resource
-
+                text.setTextColor(getResources().getColor(R.color.white));
                 return view;
             }
         };
 
         notesListView.setAdapter(adapter);
+
+        // Open note on click
+        notesListView.setOnItemClickListener((parent, view, position, id) -> {
+            Note selectedNote = allNotes.get(position);
+            Intent intent = new Intent(NotesActivity.this, CreateNoteActivity.class);
+            intent.putExtra("note_id", selectedNote.getId());
+            intent.putExtra("note_title", selectedNote.getTitle());
+            intent.putExtra("note_body", selectedNote.getBody());
+            startActivity(intent);
+        });
+
+        // Long press to delete
+        notesListView.setOnItemLongClickListener((parent, view, position, id) -> {
+            Note selectedNote = allNotes.get(position);
+
+            new AlertDialog.Builder(NotesActivity.this)
+                    .setTitle("Delete Note")
+                    .setMessage("Are you sure you want to delete this note?")
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        databaseHelper.deleteNote(selectedNote.getId());
+                        allNotes.remove(position);
+                        noteTitles.remove(position);
+                        adapter.notifyDataSetChanged();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+
+            return true;
+        });
     }
 
     // Inner Note model class
