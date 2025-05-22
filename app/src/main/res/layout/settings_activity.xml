@@ -62,7 +62,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="50dp"
         android:gravity="center"
-        android:text="@string/app_developed_by_k053_k054_k063"
+        android:text="@string/app_developed_by"
         android:textColor="@color/white"
         android:textSize="14sp" />
 </LinearLayout>

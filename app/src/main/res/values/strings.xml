@@ -15,7 +15,7 @@
     <string name="reset_data">Reset Data</string>
     <string name="import_data">Import Data</string>
     <string name="export_data">Export Data</string>
-    <string name="app_developed_by_k053_k054_k063"><![CDATA[App developed by K053 & K054 & K063]]></string>
+    <string name="app_developed_by"><![CDATA[App developed by J3DI]]></string>
     <string name="priority_label">Priority</string>
     <string name="priority_low">Low</string>
     <string name="priority_medium">Medium</string>
