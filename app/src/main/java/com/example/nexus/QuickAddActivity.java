@@ -19,6 +19,12 @@ public class QuickAddActivity extends AppCompatActivity {
         setContentView(R.layout.activity_quick_add);
 
         dateInput = findViewById(R.id.dateInput);
+
+// Pre-fill today's date in yyyy-MM-dd format
+        dateInput.setText(new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                .format(new java.util.Date()));
+
+
         titleInput = findViewById(R.id.titleInput);
         descriptionInput = findViewById(R.id.descriptionInput);
         typeGroup = findViewById(R.id.typeGroup);
@@ -47,6 +53,12 @@ public class QuickAddActivity extends AppCompatActivity {
             return;
         }
 
+        // Regex check for yyyy-MM-dd format
+        if (!date.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            Toast.makeText(this, "Enter date in yyyy-MM-dd format", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String type = ((RadioButton) findViewById(selectedId)).getText().toString();
         SQLiteDatabase db = databaseHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -61,6 +73,7 @@ public class QuickAddActivity extends AppCompatActivity {
 
         if (newRowId != -1) {
             Toast.makeText(this, "Task Saved!", Toast.LENGTH_SHORT).show();
+            finish(); // Closes QuickAddActivity and returns to previous (main) screen
         } else {
             Toast.makeText(this, "Failed to save task", Toast.LENGTH_SHORT).show();
         }
