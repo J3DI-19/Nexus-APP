@@ -1,6 +1,7 @@
 package com.example.nexus;
 
 import android.app.AlertDialog;
+import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -136,15 +137,32 @@ public class UpcomingActivity extends AppCompatActivity {
     private void deleteTask(Task task) {
         SQLiteDatabase db = databaseHelper.getWritableDatabase();
         int rowsDeleted = db.delete("tasks", "title = ? AND description = ?", new String[]{task.title, task.description});
-        db.close();
 
         if (rowsDeleted > 0) {
+            // Add to log table
+            String timestamp = getCurrentTimestamp(); // make sure this function exists
+            ContentValues logValues = new ContentValues();
+            logValues.put("type", "task");
+            logValues.put("title", task.title);
+            logValues.put("description", task.description);
+            logValues.put("timestamp", timestamp);
+            db.insert("log", null, logValues);
+
             Toast.makeText(this, "Task deleted", Toast.LENGTH_SHORT).show();
             loadTasks(); // Refresh list
         } else {
             Toast.makeText(this, "Failed to delete task", Toast.LENGTH_SHORT).show();
         }
+
+        db.close();
     }
+
+    //timestamp maker
+    private String getCurrentTimestamp() {
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault());
+        return sdf.format(new java.util.Date());
+    }
+
 
     static class Task {
         String date, title, description, priority;

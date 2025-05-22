@@ -70,10 +70,10 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // History Button Click
-//        historyButton.setOnClickListener(v -> {
-//            Intent intent = new Intent(MainActivity.this, HistoryActivity.class);
-//            startActivity(intent);
-//        });
+        // History/Log Button Click
+        historyButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, LogActivity.class);
+            startActivity(intent);
+        });
     }
 }

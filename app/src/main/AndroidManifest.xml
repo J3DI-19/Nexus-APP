@@ -44,6 +44,7 @@
 
         <!-- Settings Activity -->
         <activity android:name=".SettingsActivity" android:exported="true"/>
+        <activity android:name=".LogActivity" android:exported="true"/>
 
         <!-- Additional Activities -->
         <activity android:name=".CalendarActivity"/>
