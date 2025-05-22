@@ -39,6 +39,7 @@ public class UpcomingActivity extends AppCompatActivity {
         adapter = new TaskAdapter(UpcomingActivity.this, taskList);
         taskListView.setAdapter(adapter);
 
+        autoDeletePastTasks();
         loadTasks();
 
         sortButton.setOnClickListener(v -> {
@@ -199,4 +200,37 @@ public class UpcomingActivity extends AppCompatActivity {
             return convertView;
         }
     }
+
+    private void autoDeletePastTasks() {
+        SQLiteDatabase db = databaseHelper.getWritableDatabase();
+
+        String currentDate = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(new java.util.Date());
+
+        Cursor cursor = db.rawQuery(
+                "SELECT date, title, description, priority FROM tasks WHERE date < ?",
+                new String[]{ currentDate }
+        );
+
+        while (cursor.moveToNext()) {
+            String date = cursor.getString(0);
+            String title = cursor.getString(1);
+            String description = cursor.getString(2);
+
+            // Log the deletion
+            ContentValues logValues = new ContentValues();
+            logValues.put("type", "task");
+            logValues.put("title", title);
+            logValues.put("description", description);
+            logValues.put("timestamp", getCurrentTimestamp());
+            db.insert("log", null, logValues);
+
+            // Delete the task
+            db.delete("tasks", "title = ? AND description = ?", new String[]{ title, description });
+        }
+
+        cursor.close();
+        db.close();
+    }
+
+
 }
