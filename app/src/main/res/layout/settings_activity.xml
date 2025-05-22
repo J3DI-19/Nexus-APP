@@ -27,16 +27,6 @@
         android:visibility="gone">
 
         <Button
-            android:id="@+id/resetDataButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:backgroundTint="@color/grey"
-            android:padding="12dp"
-            android:text="@string/reset_data"
-            android:textColor="@color/white" />
-
-        <Button
             android:id="@+id/importButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
