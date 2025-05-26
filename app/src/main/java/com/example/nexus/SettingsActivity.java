@@ -38,6 +38,8 @@ import java.util.concurrent.Executor;
 
 public class SettingsActivity extends AppCompatActivity {
 
+    private static final String APP_LOCK_ENABLED_KEY = "AppLockEnabled";
+    private CheckBox appLockCheckbox;
     private Button setLockButton;
     private LinearLayout protectedSettingsContainer;
     private CheckBox fingerprintCheckbox;
@@ -57,13 +59,23 @@ public class SettingsActivity extends AppCompatActivity {
         setLockButton = findViewById(R.id.setlock);
         protectedSettingsContainer = findViewById(R.id.protectedSettingsContainer);
         fingerprintCheckbox = findViewById(R.id.fingerprintCheckbox);
+        appLockCheckbox = findViewById(R.id.appLockCheckbox);
 
         sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
+        // Fingerprint toggle
         boolean fingerprintEnabled = sharedPreferences.getBoolean(FINGERPRINT_ENABLED_KEY, false);
         fingerprintCheckbox.setChecked(fingerprintEnabled);
         fingerprintCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
             sharedPreferences.edit().putBoolean(FINGERPRINT_ENABLED_KEY, isChecked).apply();
+        });
+
+        // App Lock toggle
+        boolean appLockEnabled = sharedPreferences.getBoolean("AppLockEnabled", false);
+        appLockCheckbox.setChecked(appLockEnabled);
+        appLockCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            sharedPreferences.edit().putBoolean("AppLockEnabled", isChecked).apply();
+            Toast.makeText(this, "App Lock " + (isChecked ? "Enabled" : "Disabled"), Toast.LENGTH_SHORT).show();
         });
 
         if (isPinSet()) {
@@ -80,6 +92,7 @@ public class SettingsActivity extends AppCompatActivity {
         exportButton.setOnClickListener(v -> exportDatabase());
         importButton.setOnClickListener(v -> openFilePickerForImport());
     }
+
 
     private boolean isPinSet() {
         String pin = sharedPreferences.getString(PIN_KEY, "");

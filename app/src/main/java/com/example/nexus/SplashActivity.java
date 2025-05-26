@@ -1,69 +1,176 @@
 package com.example.nexus;
 
+import android.content.Context;
 import android.content.Intent;
-import android.media.MediaPlayer;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
-import androidx.appcompat.app.AppCompatActivity;
-import android.view.View;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.ImageView;
+import android.media.MediaPlayer;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.concurrent.Executor;
 
 public class SplashActivity extends AppCompatActivity {
     private static final int SPLASH_TIME = 60000;
-    private MediaPlayer mediaPlayer;
+    private MediaPlayer welcomeAudio;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
-
-        // Keep splash screen active while the alarm rings
-        new Handler().postDelayed(() -> {
-            if (mediaPlayer != null) {
-                mediaPlayer.stop();
-                mediaPlayer.release();
-            }
-            finish(); // Close splash screen
-        }, SPLASH_TIME);
         Button startButton = findViewById(R.id.startLinkButton);
         TextView introText = findViewById(R.id.introText);
         TextView welcomeText = findViewById(R.id.welcomeText);
 
-        // Hide both texts initially
+        // Hide texts initially
         introText.setVisibility(View.INVISIBLE);
         welcomeText.setVisibility(View.INVISIBLE);
 
-        MediaPlayer welcomeAudio = MediaPlayer.create(this, R.raw.welcome_audio);
+        welcomeAudio = MediaPlayer.create(this, R.raw.welcome_audio);
 
-        startButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startButton.setVisibility(View.INVISIBLE);
+        // Close splash after max timeout (failsafe)
+        new Handler().postDelayed(() -> {
+            if (welcomeAudio != null && welcomeAudio.isPlaying()) {
+                welcomeAudio.stop();
+                welcomeAudio.release();
+            }
+            finish();
+        }, SPLASH_TIME);
 
-                // Play audio and show first text at the SAME TIME
-                introText.setVisibility(View.VISIBLE);
-                welcomeAudio.start();
+        startButton.setOnClickListener(v -> {
+            startButton.setVisibility(View.INVISIBLE);
+            SharedPreferences prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE);
+            boolean isAppLockEnabled = prefs.getBoolean("AppLockEnabled", false);
+            boolean isFingerprintEnabled = prefs.getBoolean("FingerprintEnabled", false);
 
-                // Show second text after 1.5s for a smoother transition
-                new Handler().postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        welcomeText.setVisibility(View.VISIBLE);
-                    }
-                }, 1500);
-
-                // Transition to MainActivity when audio ends
-                new Handler().postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        Intent intent = new Intent(SplashActivity.this, MainActivity.class);
-                        startActivity(intent);
-                        finish();
-                    }
-                }, welcomeAudio.getDuration());
+            if (isAppLockEnabled && isPinSet()) {
+                if (isFingerprintEnabled) {
+                    authenticateUser(() -> playIntroAndTransition(introText, welcomeText));
+                } else {
+                    promptForPin(() -> playIntroAndTransition(introText, welcomeText));
+                }
+            } else {
+                playIntroAndTransition(introText, welcomeText);
             }
         });
+    }
+
+    private void playIntroAndTransition(TextView introText, TextView welcomeText) {
+        introText.setVisibility(View.VISIBLE);
+        welcomeAudio.start();
+
+        new Handler().postDelayed(() -> welcomeText.setVisibility(View.VISIBLE), 1500);
+
+        new Handler().postDelayed(() -> {
+            Intent intent = new Intent(SplashActivity.this, MainActivity.class);
+            startActivity(intent);
+            finish();
+        }, welcomeAudio.getDuration());
+    }
+
+    // Copied & adapted from settings logic:
+    private void authenticateUser(Runnable onSuccess) {
+        Executor executor = ContextCompat.getMainExecutor(this);
+
+        BiometricPrompt biometricPrompt = new BiometricPrompt(this, executor,
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                        super.onAuthenticationSucceeded(result);
+                        runOnUiThread(onSuccess);
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                        super.onAuthenticationError(errorCode, errString);
+                        runOnUiThread(() -> launchAuthFail());
+                    }
+
+                    @Override
+                    public void onAuthenticationFailed() {
+                        super.onAuthenticationFailed();
+                        runOnUiThread(() -> launchAuthFail());
+                    }
+                });
+
+        BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("App Lock")
+                .setSubtitle("Authenticate to access The Nexus")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                .build();
+
+        biometricPrompt.authenticate(promptInfo);
+    }
+
+    private void launchAuthFail() {
+        Intent intent = new Intent(SplashActivity.this, AuthFailActivity.class);
+        startActivity(intent);
+        finish();
+    }
+
+    private boolean isPinSet() {
+        SharedPreferences prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE);
+        String storedPin = prefs.getString("PinCode", null);
+        return storedPin != null && !storedPin.isEmpty();
+    }
+
+    private void promptForPin(Runnable onSuccess) {
+        SharedPreferences prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE);
+        String correctHashedPin = prefs.getString("PinCode", null);
+
+        if (correctHashedPin == null) {
+            onSuccess.run(); // No PIN set, allow access
+            return;
+        }
+
+        final EditText pinInput = new EditText(this);
+        pinInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Enter PIN")
+                .setView(pinInput)
+                .setCancelable(false)
+                .setPositiveButton("OK", (dialog, which) -> {
+                    String enteredPin = pinInput.getText().toString();
+                    String hashedPin = hashPin(enteredPin);
+                    if (hashedPin.equals(correctHashedPin)) {
+                        onSuccess.run();
+                    } else {
+                        launchAuthFail();
+                    }
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> launchAuthFail())
+                .show();
+    }
+
+    private String hashPin(String pin) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(pin.getBytes());
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-256 algorithm not found", e);
+        }
     }
 }
