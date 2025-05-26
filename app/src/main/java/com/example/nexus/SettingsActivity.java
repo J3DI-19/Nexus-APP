@@ -1,26 +1,26 @@
 package com.example.nexus;
 
-
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.hardware.fingerprint.FingerprintManagerCompat;
-import androidx.core.os.CancellationSignal;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -32,49 +32,147 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Iterator;
+import java.util.concurrent.Executor;
 
 public class SettingsActivity extends AppCompatActivity {
 
-    private Button lockButton;
+    private Button setLockButton;
     private LinearLayout protectedSettingsContainer;
+    private CheckBox fingerprintCheckbox;
+
     private SharedPreferences sharedPreferences;
     private static final String PREFS_NAME = "AppPrefs";
     private static final String PIN_KEY = "PinCode";
-    private static final int IMPORT_FILE_REQUEST_CODE = 101;
+    private static final String FINGERPRINT_ENABLED_KEY = "FingerprintEnabled";
 
+    private static final int IMPORT_FILE_REQUEST_CODE = 101;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.settings_activity);
 
-        lockButton = findViewById(R.id.lockButton);
+        setLockButton = findViewById(R.id.setlock);
         protectedSettingsContainer = findViewById(R.id.protectedSettingsContainer);
+        fingerprintCheckbox = findViewById(R.id.fingerprintCheckbox);
 
         sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
-        lockButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                authenticateUser();
-            }
+        // Load fingerprint checkbox state from prefs
+        boolean fingerprintEnabled = sharedPreferences.getBoolean(FINGERPRINT_ENABLED_KEY, false);
+        fingerprintCheckbox.setChecked(fingerprintEnabled);
+
+        // Set listener on fingerprint checkbox to save preference
+        fingerprintCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            sharedPreferences.edit().putBoolean(FINGERPRINT_ENABLED_KEY, isChecked).apply();
         });
 
+        // Show container depending on whether PIN is set and verified
+        if (isPinSet()) {
+            // PIN is set, ask for authentication first
+            promptForAuthentication();
+        } else {
+            // No PIN set, show container directly
+            protectedSettingsContainer.setVisibility(View.VISIBLE);
+        }
+
+        // Clicking Set Lock will start PIN setup dialog
+        setLockButton.setOnClickListener(v -> showPinSetupDialog());
+
+        // Setup import/export buttons as before
         Button exportButton = findViewById(R.id.exportButton);
         Button importButton = findViewById(R.id.importButton);
 
         exportButton.setOnClickListener(v -> exportDatabase());
         importButton.setOnClickListener(v -> openFilePickerForImport());
-
     }
 
-    private void authenticateUser() {
-        String savedPin = sharedPreferences.getString(PIN_KEY, "");
-        if (savedPin.isEmpty()) {
-            showPinSetupDialog();
+    private boolean isPinSet() {
+        String pin = sharedPreferences.getString(PIN_KEY, "");
+        return !pin.isEmpty();
+    }
+
+    private void promptForAuthentication() {
+        // Hide container until auth passes
+        protectedSettingsContainer.setVisibility(View.GONE);
+
+        // Check if fingerprint enabled
+        boolean fingerprintEnabled = sharedPreferences.getBoolean(FINGERPRINT_ENABLED_KEY, false);
+
+        if (fingerprintEnabled) {
+            // Use BiometricPrompt with fallback to PIN
+            showBiometricPrompt();
         } else {
-            showPinEntryDialog();
+            // Just ask for PIN
+            showPinAuthDialog();
         }
+    }
+
+    private void showBiometricPrompt() {
+        Executor executor = ContextCompat.getMainExecutor(this);
+        BiometricPrompt biometricPrompt = new BiometricPrompt(this, executor,
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        runOnUiThread(() -> {
+                            Toast.makeText(SettingsActivity.this, "Authenticated with Fingerprint", Toast.LENGTH_SHORT).show();
+                            protectedSettingsContainer.setVisibility(View.VISIBLE);
+                        });
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                        runOnUiThread(() -> {
+                            if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                                    || errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
+                                // User cancelled biometric, fallback to PIN dialog
+                                showPinAuthDialog();
+                            } else {
+                                Toast.makeText(SettingsActivity.this, "Fingerprint error: " + errString, Toast.LENGTH_SHORT).show();
+                                showPinAuthDialog();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onAuthenticationFailed() {
+                        runOnUiThread(() -> Toast.makeText(SettingsActivity.this, "Fingerprint not recognized", Toast.LENGTH_SHORT).show());
+                    }
+                });
+
+        BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Authenticate")
+                .setSubtitle("Use fingerprint or enter PIN")
+                .setNegativeButtonText("Use PIN")
+                .build();
+
+        biometricPrompt.authenticate(promptInfo);
+    }
+
+    private void showPinAuthDialog() {
+        final EditText pinInput = new EditText(this);
+        pinInput.setHint("Enter PIN");
+
+        new AlertDialog.Builder(this)
+                .setTitle("Authentication Required")
+                .setView(pinInput)
+                .setCancelable(false)
+                .setPositiveButton("OK", (dialog, which) -> {
+                    String enteredPin = pinInput.getText().toString();
+                    String savedPin = sharedPreferences.getString(PIN_KEY, "");
+                    if (enteredPin.equals(savedPin)) {
+                        Toast.makeText(this, "Authentication successful", Toast.LENGTH_SHORT).show();
+                        protectedSettingsContainer.setVisibility(View.VISIBLE);
+                    } else {
+                        Toast.makeText(this, "Incorrect PIN. Try again.", Toast.LENGTH_SHORT).show();
+                        showPinAuthDialog(); // retry until success
+                    }
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> {
+                    Toast.makeText(this, "Authentication cancelled", Toast.LENGTH_SHORT).show();
+                    finish(); // close activity if auth cancelled
+                })
+                .show();
     }
 
     private void showPinSetupDialog() {
@@ -84,45 +182,26 @@ public class SettingsActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("Set PIN")
                 .setView(pinInput)
+                .setCancelable(false)
                 .setPositiveButton("Save", (dialog, which) -> {
                     String pin = pinInput.getText().toString();
                     if (!pin.isEmpty()) {
                         sharedPreferences.edit().putString(PIN_KEY, pin).apply();
                         Toast.makeText(this, "PIN Set Successfully", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void showPinEntryDialog() {
-        final EditText pinInput = new EditText(this);
-        pinInput.setHint("Enter PIN");
-
-        new AlertDialog.Builder(this)
-                .setTitle("Unlock Settings")
-                .setView(pinInput)
-                .setPositiveButton("Unlock", (dialog, which) -> {
-                    String enteredPin = pinInput.getText().toString();
-                    String savedPin = sharedPreferences.getString(PIN_KEY, "");
-                    if (enteredPin.equals(savedPin)) {
-                        unlockSettings();
+                        // After setting PIN, protect the container: hide it and require auth next time
+                        protectedSettingsContainer.setVisibility(View.GONE);
+                        // Prompt for authentication right away so user enters PIN now to unlock container
+                        promptForAuthentication();
                     } else {
-                        Toast.makeText(this, "Incorrect PIN", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "PIN cannot be empty", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void unlockSettings() {
-        protectedSettingsContainer.setVisibility(View.VISIBLE);
-        lockButton.setVisibility(View.GONE);
-    }
-
-    // We have the import and export functions here.
-
-    public void exportDatabase() {
+    // --- Export & Import code remains the same ---
+    private void exportDatabase() {
         try {
             JSONObject dbJson = new JSONObject();
             SQLiteDatabase db = new DatabaseHelper(this).getReadableDatabase();
@@ -149,8 +228,7 @@ public class SettingsActivity extends AppCompatActivity {
             tableCursor.close();
             db.close();
 
-            // Save JSON to Downloads folder
-            String fileName = "nexus_backup.json";
+            String fileName = "nexus_backup_" + System.currentTimeMillis() + ".json";
             File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
             File file = new File(downloadsDir, fileName);
 
@@ -165,9 +243,6 @@ public class SettingsActivity extends AppCompatActivity {
             Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show();
         }
     }
-
-
-    //uri
 
     public void importDatabaseFromUri(Uri uri) {
         try {
@@ -215,10 +290,6 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-
-
-    //file picker
-
     public void openFilePickerForImport() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.setType("application/json");
@@ -236,7 +307,4 @@ public class SettingsActivity extends AppCompatActivity {
             }
         }
     }
-
-
-
 }
