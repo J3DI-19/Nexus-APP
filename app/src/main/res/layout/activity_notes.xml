@@ -5,11 +5,19 @@
     android:background="#121212"
     android:padding="16dp">
 
+    <!-- Top spacer -->
+    <View
+        android:id="@+id/topSpacer"
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:layout_alignParentTop="true" />
+
+
     <TextView
         android:id="@+id/notesTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
+        android:layout_below="@id/topSpacer"
         android:layout_centerHorizontal="true"
         android:layout_marginBottom="8dp"
         android:text="Your                 Notes"

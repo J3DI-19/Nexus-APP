@@ -10,6 +10,12 @@
     android:background="#121212"
     tools:context=".LogActivity">
 
+
+    <!-- Top spacer -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="24dp" />
+
     <!-- Title -->
     <TextView
         android:id="@+id/logpageTitle"

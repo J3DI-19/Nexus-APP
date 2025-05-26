@@ -6,6 +6,11 @@
     android:padding="16dp"
     android:background="@color/calendar_bg">
 
+    <!-- Top spacer -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="24dp" />
+
     <EditText
         android:id="@+id/inputTask"
         android:layout_width="match_parent"
