@@ -11,8 +11,8 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:text="Pick Time"
-        android:textColor="#FFFFFF"
-        android:background="@drawable/button_grey"/>
+        android:backgroundTint="@color/material_dynamic_neutral50"
+        android:textColor="@color/black"/>
 
     <!-- Days Selection -->
     <TextView
@@ -94,7 +94,7 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:text="Set Alarm"
-        android:textColor="#FFFFFF"
         android:layout_marginTop="24dp"
-        android:background="@drawable/button_red"/>
+        android:backgroundTint="@color/material_dynamic_neutral50"
+        android:textColor="@color/black"/>
 </LinearLayout>
