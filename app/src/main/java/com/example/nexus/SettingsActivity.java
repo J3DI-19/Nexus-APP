@@ -31,6 +31,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Iterator;
 import java.util.concurrent.Executor;
 
@@ -58,28 +60,20 @@ public class SettingsActivity extends AppCompatActivity {
 
         sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
-        // Load fingerprint checkbox state from prefs
         boolean fingerprintEnabled = sharedPreferences.getBoolean(FINGERPRINT_ENABLED_KEY, false);
         fingerprintCheckbox.setChecked(fingerprintEnabled);
-
-        // Set listener on fingerprint checkbox to save preference
         fingerprintCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
             sharedPreferences.edit().putBoolean(FINGERPRINT_ENABLED_KEY, isChecked).apply();
         });
 
-        // Show container depending on whether PIN is set and verified
         if (isPinSet()) {
-            // PIN is set, ask for authentication first
             promptForAuthentication();
         } else {
-            // No PIN set, show container directly
             protectedSettingsContainer.setVisibility(View.VISIBLE);
         }
 
-        // Clicking Set Lock will start PIN setup dialog
         setLockButton.setOnClickListener(v -> showPinSetupDialog());
 
-        // Setup import/export buttons as before
         Button exportButton = findViewById(R.id.exportButton);
         Button importButton = findViewById(R.id.importButton);
 
@@ -93,17 +87,12 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void promptForAuthentication() {
-        // Hide container until auth passes
         protectedSettingsContainer.setVisibility(View.GONE);
-
-        // Check if fingerprint enabled
         boolean fingerprintEnabled = sharedPreferences.getBoolean(FINGERPRINT_ENABLED_KEY, false);
 
         if (fingerprintEnabled) {
-            // Use BiometricPrompt with fallback to PIN
             showBiometricPrompt();
         } else {
-            // Just ask for PIN
             showPinAuthDialog();
         }
     }
@@ -123,9 +112,7 @@ public class SettingsActivity extends AppCompatActivity {
                     @Override
                     public void onAuthenticationError(int errorCode, CharSequence errString) {
                         runOnUiThread(() -> {
-                            if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                                    || errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
-                                // User cancelled biometric, fallback to PIN dialog
+                            if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON || errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
                                 showPinAuthDialog();
                             } else {
                                 Toast.makeText(SettingsActivity.this, "Fingerprint error: " + errString, Toast.LENGTH_SHORT).show();
@@ -159,18 +146,20 @@ public class SettingsActivity extends AppCompatActivity {
                 .setCancelable(false)
                 .setPositiveButton("OK", (dialog, which) -> {
                     String enteredPin = pinInput.getText().toString();
-                    String savedPin = sharedPreferences.getString(PIN_KEY, "");
-                    if (enteredPin.equals(savedPin)) {
+                    String hashedEnteredPin = hashPin(enteredPin);
+                    String savedHashedPin = sharedPreferences.getString(PIN_KEY, "");
+
+                    if (hashedEnteredPin.equals(savedHashedPin)) {
                         Toast.makeText(this, "Authentication successful", Toast.LENGTH_SHORT).show();
                         protectedSettingsContainer.setVisibility(View.VISIBLE);
                     } else {
                         Toast.makeText(this, "Incorrect PIN. Try again.", Toast.LENGTH_SHORT).show();
-                        showPinAuthDialog(); // retry until success
+                        showPinAuthDialog();
                     }
                 })
                 .setNegativeButton("Cancel", (dialog, which) -> {
                     Toast.makeText(this, "Authentication cancelled", Toast.LENGTH_SHORT).show();
-                    finish(); // close activity if auth cancelled
+                    finish();
                 })
                 .show();
     }
@@ -186,11 +175,10 @@ public class SettingsActivity extends AppCompatActivity {
                 .setPositiveButton("Save", (dialog, which) -> {
                     String pin = pinInput.getText().toString();
                     if (!pin.isEmpty()) {
-                        sharedPreferences.edit().putString(PIN_KEY, pin).apply();
+                        String hashedPin = hashPin(pin);
+                        sharedPreferences.edit().putString(PIN_KEY, hashedPin).apply();
                         Toast.makeText(this, "PIN Set Successfully", Toast.LENGTH_SHORT).show();
-                        // After setting PIN, protect the container: hide it and require auth next time
                         protectedSettingsContainer.setVisibility(View.GONE);
-                        // Prompt for authentication right away so user enters PIN now to unlock container
                         promptForAuthentication();
                     } else {
                         Toast.makeText(this, "PIN cannot be empty", Toast.LENGTH_SHORT).show();
@@ -200,7 +188,23 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    // --- Export & Import code remains the same ---
+    private String hashPin(String pin) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(pin.getBytes());
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-256 algorithm not found", e);
+        }
+    }
+
+    // --- Export & Import logic unchanged ---
     private void exportDatabase() {
         try {
             JSONObject dbJson = new JSONObject();
@@ -263,7 +267,7 @@ public class SettingsActivity extends AppCompatActivity {
                 String tableName = keys.next();
                 JSONArray rows = dbJson.getJSONArray(tableName);
 
-                db.delete(tableName, null, null); // Clear existing data
+                db.delete(tableName, null, null);
 
                 for (int i = 0; i < rows.length(); i++) {
                     JSONObject row = rows.getJSONObject(i);
