@@ -96,8 +96,11 @@ public class SplashActivity extends AppCompatActivity {
 
                     @Override
                     public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
-                        super.onAuthenticationError(errorCode, errString);
-                        runOnUiThread(() -> launchAuthFail());
+                        if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON || errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
+                            promptForPin(onSuccess); // fallback to custom PIN
+                        } else {
+                            launchAuthFail();
+                        }
                     }
 
                     @Override
@@ -109,10 +112,10 @@ public class SplashActivity extends AppCompatActivity {
 
         BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
                 .setTitle("App Lock")
-                .setSubtitle("Authenticate to access The Nexus")
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
-                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                .setSubtitle("Use fingerprint or enter your PIN")
+                .setNegativeButtonText("Use PIN") // Let user manually fallback
                 .build();
+
 
         biometricPrompt.authenticate(promptInfo);
     }
