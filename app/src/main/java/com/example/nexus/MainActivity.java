@@ -1,12 +1,21 @@
 package com.example.nexus;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.nexus.SettingsActivity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.os.Build;
+import android.util.Log;
 
 
 public class MainActivity extends AppCompatActivity {
@@ -15,6 +24,11 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        // TEMP: Manually trigger the notification logic for testing
+       // MidnightTaskNotifier.triggerTestNotification(this);
+
+        scheduleMidnightTaskNotification();
 
         // Buttons
         Button calendarButton = findViewById(R.id.calendarButton);
@@ -76,4 +90,50 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
     }
+
+    private void scheduleMidnightTaskNotification() {
+        AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        Intent intent = new Intent(this, MidnightTaskNotifier.class);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        java.util.Calendar calendar = java.util.Calendar.getInstance();
+        calendar.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        calendar.set(java.util.Calendar.MINUTE, 0);
+        calendar.set(java.util.Calendar.SECOND, 0);
+        calendar.set(java.util.Calendar.MILLISECOND, 0);
+
+        if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
+            calendar.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        }
+
+        try {
+            boolean canScheduleExact = true;
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                canScheduleExact = alarmManager.canScheduleExactAlarms();
+                if (!canScheduleExact) {
+                    Intent exactAlarmIntent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                    exactAlarmIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(exactAlarmIntent);
+                    return; // Wait for user to allow, then try again later
+                }
+            }
+
+            if (canScheduleExact) {
+                alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        calendar.getTimeInMillis(),
+                        pendingIntent
+                );
+                Log.d("MidnightTask", "Exact alarm scheduled for " + calendar.getTime());
+            }
+
+        } catch (SecurityException e) {
+            Log.e("MidnightTask", "Cannot schedule exact alarm: " + e.getMessage());
+        }
+    }
+
+
 }
