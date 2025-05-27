@@ -27,6 +27,11 @@ public class SplashActivity extends AppCompatActivity {
     private static final int SPLASH_TIME = 60000;
     private MediaPlayer welcomeAudio;
 
+    private int pinAttempts = 0;
+    private int fingerprintAttempts = 0;
+    private static final int MAX_ATTEMPTS = 3;
+
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -91,34 +96,45 @@ public class SplashActivity extends AppCompatActivity {
                     @Override
                     public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
                         super.onAuthenticationSucceeded(result);
+                        fingerprintAttempts = 0;
                         runOnUiThread(onSuccess);
                     }
 
                     @Override
                     public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
                         if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON || errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
-                            promptForPin(onSuccess); // fallback to custom PIN
+                            promptForPin(onSuccess);
                         } else {
-                            launchAuthFail();
+                            fingerprintAttempts++;
+                            if (fingerprintAttempts >= MAX_ATTEMPTS) {
+                                launchAuthFail();
+                            } else {
+                                showPopup("Invalid fingerprint. Try again.");
+                                authenticateUser(onSuccess);
+                            }
                         }
                     }
 
                     @Override
                     public void onAuthenticationFailed() {
-                        super.onAuthenticationFailed();
-                        runOnUiThread(() -> launchAuthFail());
+                        fingerprintAttempts++;
+                        if (fingerprintAttempts >= MAX_ATTEMPTS) {
+                            runOnUiThread(() -> launchAuthFail());
+                        } else {
+                            runOnUiThread(() -> showPopup("Invalid fingerprint. Try again."));
+                        }
                     }
                 });
 
         BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
                 .setTitle("App Lock")
                 .setSubtitle("Use fingerprint or enter your PIN")
-                .setNegativeButtonText("Use PIN") // Let user manually fallback
+                .setNegativeButtonText("Use PIN")
                 .build();
-
 
         biometricPrompt.authenticate(promptInfo);
     }
+
 
     private void launchAuthFail() {
         Intent intent = new Intent(SplashActivity.this, AuthFailActivity.class);
@@ -137,10 +153,14 @@ public class SplashActivity extends AppCompatActivity {
         String correctHashedPin = prefs.getString("PinCode", null);
 
         if (correctHashedPin == null) {
-            onSuccess.run(); // No PIN set, allow access
+            onSuccess.run(); // No PIN set
             return;
         }
 
+        showPinDialog(onSuccess, correctHashedPin);
+    }
+
+    private void showPinDialog(Runnable onSuccess, String correctHashedPin) {
         final EditText pinInput = new EditText(this);
         pinInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 
@@ -152,14 +172,23 @@ public class SplashActivity extends AppCompatActivity {
                     String enteredPin = pinInput.getText().toString();
                     String hashedPin = hashPin(enteredPin);
                     if (hashedPin.equals(correctHashedPin)) {
+                        pinAttempts = 0;
                         onSuccess.run();
                     } else {
-                        launchAuthFail();
+                        pinAttempts++;
+                        if (pinAttempts >= MAX_ATTEMPTS) {
+                            launchAuthFail();
+                        } else {
+                            showPopup("Invalid PIN. Try again.");
+                            showPinDialog(onSuccess, correctHashedPin);
+                        }
                     }
                 })
                 .setNegativeButton("Cancel", (dialog, which) -> launchAuthFail())
                 .show();
     }
+
+
 
     private String hashPin(String pin) {
         try {
@@ -176,4 +205,12 @@ public class SplashActivity extends AppCompatActivity {
             throw new RuntimeException("SHA-256 algorithm not found", e);
         }
     }
+
+    private void showPopup(String message) {
+        runOnUiThread(() -> new AlertDialog.Builder(SplashActivity.this)
+                .setMessage(message)
+                .setPositiveButton("OK", null)
+                .show());
+    }
+
 }
