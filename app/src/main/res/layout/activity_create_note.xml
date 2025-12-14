@@ -1,58 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
-    android:padding="16dp">
+    android:background="#121212">
 
-    <!-- Top spacer -->
-    <View
+    <!-- MAIN CONTENT -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="24dp" />
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Create New Note"
-        android:textSize="22sp"
-        android:textColor="#FFFFFF"
-        android:layout_marginBottom="16dp" />
+        <!-- Top spacer -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="24dp" />
 
-    <EditText
-        android:id="@+id/noteTitleInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        android:background="@android:color/darker_gray"
-        android:hint="Note Title"
-        android:padding="10dp"
-        android:textColor="@color/black"
-        android:textColorHint="@color/dark_grey"
-        android:textSize="18sp" />
+        <!-- Screen title -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Create Note"
+            android:textSize="22sp"
+            android:textColor="#FFFFFF"
+            android:layout_marginBottom="16dp" />
 
-    <EditText
-        android:id="@+id/noteBodyInput"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@android:color/darker_gray"
-        android:gravity="top|start"
-        android:hint="Write your note here..."
-        android:inputType="textMultiLine"
-        android:padding="12dp"
-        android:scrollbars="vertical"
-        android:textColor="@color/black"
-        android:textColorHint="@color/dark_grey"
-        android:textSize="16sp" />
+        <!-- NOTE TITLE -->
+        <EditText
+            android:id="@+id/noteTitleInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@android:color/darker_gray"
+            android:hint="Note Title"
+            android:padding="10dp"
+            android:textColor="@color/black"
+            android:textColorHint="@color/dark_grey"
+            android:textSize="18sp" />
 
+        <!-- BLOCK CONTAINER -->
+        <!-- Blocks (text / checklist) will be added dynamically here -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:id="@+id/blocksContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="80dp" />
+        </ScrollView>
+
+        <!-- SAVE BUTTON -->
+        <Button
+            android:id="@+id/saveNoteButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/grey"
+            android:elevation="4dp"
+            android:text="Save Note"
+            android:textColor="@color/black" />
+    </LinearLayout>
+
+    <!-- FLOATING + BUTTON -->
     <Button
-        android:id="@+id/saveNoteButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:id="@+id/addBlockButton"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
         android:backgroundTint="@color/grey"
-        android:elevation="4dp"
-        android:text="Save Note"
+        android:elevation="8dp"
+        android:text="+"
+        android:textSize="28sp"
         android:textColor="@color/black" />
-</LinearLayout>
+
+</FrameLayout>

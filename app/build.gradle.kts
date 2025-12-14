@@ -25,12 +25,24 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
     buildFeatures {
         viewBinding = true
+    }
+
+    // 🔐 REQUIRED for SQLCipher native libs
+    packaging {
+        resources {
+            pickFirsts += setOf(
+                "**/libsqlcipher.so",
+                "**/libsqlite3.so"
+            )
+        }
     }
 }
 
@@ -42,8 +54,16 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
+    implementation(libs.biometric)
+
+    // 🔐 SQLCipher (Kotlin DSL syntax)
+    implementation("net.zetetic:android-database-sqlcipher:4.5.4")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
-    implementation(libs.biometric)
+
+    // REQUIRED for SQLCipher
+    implementation("androidx.sqlite:sqlite:2.4.0")
+    implementation("androidx.sqlite:sqlite-framework:2.4.0")
 }

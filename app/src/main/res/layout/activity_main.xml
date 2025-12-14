@@ -105,18 +105,6 @@
             android:textColor="@color/black"
             android:textSize="18sp" />
 
-        <!-- Checklist Button (Moved to the Bottom) -->
-
-        <Button
-            android:id="@+id/checklistButton"
-            android:layout_width="220dp"
-            android:layout_height="60dp"
-            android:layout_marginBottom="16dp"
-            android:backgroundTint="@color/grey"
-            android:text="@string/checklist"
-            android:textColor="@color/black"
-            android:textSize="18sp" />
-
         <Button
             android:id="@+id/notesButton"
             android:layout_width="220dp"

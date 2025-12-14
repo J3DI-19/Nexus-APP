@@ -9,7 +9,9 @@ import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.app.AlertDialog;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,19 +19,34 @@ public class NotesActivity extends AppCompatActivity {
 
     private ListView notesListView;
     private Button createNoteButton;
+
     private ArrayAdapter<String> adapter;
     private ArrayList<String> noteTitles;
     private List<Note> allNotes;
+
     private DatabaseHelper databaseHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 🔐 SAFETY CHECK: DB must be unlocked
+        if (!SecureDatabaseManager.getInstance().isUnlocked()) {
+            startActivity(new Intent(this, SplashActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_notes);
 
         notesListView = findViewById(R.id.notesListView);
         createNoteButton = findViewById(R.id.createNoteButton);
-        databaseHelper = new DatabaseHelper(this);
+
+        // ✅ Get DB helper from SecureDatabaseManager
+        databaseHelper =
+                SecureDatabaseManager
+                        .getInstance()
+                        .getDatabaseHelper();
 
         createNoteButton.setOnClickListener(v -> {
             Intent intent = new Intent(NotesActivity.this, CreateNoteActivity.class);
@@ -51,7 +68,11 @@ public class NotesActivity extends AppCompatActivity {
             noteTitles.add(note.getTitle());
         }
 
-        adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, noteTitles) {
+        adapter = new ArrayAdapter<String>(
+                this,
+                android.R.layout.simple_list_item_1,
+                noteTitles
+        ) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
                 View view = super.getView(position, convertView, parent);
@@ -63,17 +84,22 @@ public class NotesActivity extends AppCompatActivity {
 
         notesListView.setAdapter(adapter);
 
+        // -----------------------------
         // Open note on click
+        // -----------------------------
         notesListView.setOnItemClickListener((parent, view, position, id) -> {
             Note selectedNote = allNotes.get(position);
+
             Intent intent = new Intent(NotesActivity.this, CreateNoteActivity.class);
             intent.putExtra("note_id", selectedNote.getId());
             intent.putExtra("note_title", selectedNote.getTitle());
-            intent.putExtra("note_body", selectedNote.getBody());
+            // ❌ body intentionally NOT passed anymore
             startActivity(intent);
         });
 
-        // Long press to delete
+        // -----------------------------
+        // Long press → delete
+        // -----------------------------
         notesListView.setOnItemLongClickListener((parent, view, position, id) -> {
             Note selectedNote = allNotes.get(position);
 
@@ -93,20 +119,24 @@ public class NotesActivity extends AppCompatActivity {
         });
     }
 
-    // Inner Note model class
+    // -----------------------------
+    // Inner Note model (UPDATED)
+    // -----------------------------
     public static class Note {
-        private int id;
-        private String title;
-        private String body;
+        private final int id;
+        private final String title;
 
-        public Note(int id, String title, String body) {
+        public Note(int id, String title) {
             this.id = id;
             this.title = title;
-            this.body = body;
         }
 
-        public int getId() { return id; }
-        public String getTitle() { return title; }
-        public String getBody() { return body; }
+        public int getId() {
+            return id;
+        }
+
+        public String getTitle() {
+            return title;
+        }
     }
 }

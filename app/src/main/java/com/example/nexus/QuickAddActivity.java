@@ -1,81 +1,122 @@
 package com.example.nexus;
 
-import android.content.ContentValues;
-import android.database.sqlite.SQLiteDatabase;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class QuickAddActivity extends AppCompatActivity {
 
     private EditText dateInput, titleInput, descriptionInput;
     private RadioGroup typeGroup;
     private Spinner prioritySpinner;
+
     private DatabaseHelper databaseHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 🔐 SAFETY CHECK: DB must be unlocked
+        if (!SecureDatabaseManager.getInstance().isUnlocked()) {
+            startActivity(new Intent(this, SplashActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_quick_add);
 
         dateInput = findViewById(R.id.dateInput);
-
-// Pre-fill today's date in yyyy-MM-dd format
-        dateInput.setText(new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-                .format(new java.util.Date()));
-
-
         titleInput = findViewById(R.id.titleInput);
         descriptionInput = findViewById(R.id.descriptionInput);
         typeGroup = findViewById(R.id.typeGroup);
         prioritySpinner = findViewById(R.id.prioritySpinner);
         Button submitButton = findViewById(R.id.submitButton);
-        databaseHelper = new DatabaseHelper(this);
+
+        // ✅ Get DB helper from SecureDatabaseManager
+        databaseHelper =
+                SecureDatabaseManager
+                        .getInstance()
+                        .getDatabaseHelper();
+
+        // Pre-fill today's date (yyyy-MM-dd)
+        dateInput.setText(
+                new SimpleDateFormat(
+                        "yyyy-MM-dd",
+                        Locale.getDefault()
+                ).format(new Date())
+        );
 
         // Populate Priority Spinner
-        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
-                this, R.array.priority_options, android.R.layout.simple_spinner_item);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        ArrayAdapter<CharSequence> adapter =
+                ArrayAdapter.createFromResource(
+                        this,
+                        R.array.priority_options,
+                        android.R.layout.simple_spinner_item
+                );
+        adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
         prioritySpinner.setAdapter(adapter);
 
-        submitButton.setOnClickListener(v -> saveTaskToDatabase());
+        submitButton.setOnClickListener(v -> saveTask());
     }
 
-    private void saveTaskToDatabase() {
+    private void saveTask() {
+
         String date = dateInput.getText().toString().trim();
         String title = titleInput.getText().toString().trim();
         String description = descriptionInput.getText().toString().trim();
         String priority = prioritySpinner.getSelectedItem().toString();
+
         int selectedId = typeGroup.getCheckedRadioButtonId();
 
-        if (date.isEmpty() || title.isEmpty() || description.isEmpty() || selectedId == -1) {
-            Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show();
+        if (date.isEmpty() || title.isEmpty() ||
+                description.isEmpty() || selectedId == -1) {
+            Toast.makeText(this,
+                    "Please fill in all fields",
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
 
-        // Regex check for yyyy-MM-dd format
+        // yyyy-MM-dd validation
         if (!date.matches("\\d{4}-\\d{2}-\\d{2}")) {
-            Toast.makeText(this, "Enter date in yyyy-MM-dd format", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,
+                    "Enter date in yyyy-MM-dd format",
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
 
-        String type = ((RadioButton) findViewById(selectedId)).getText().toString();
-        SQLiteDatabase db = databaseHelper.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put("date", date);
-        values.put("title", title);
-        values.put("description", description);
-        values.put("priority", priority);
-        values.put("type", type);
+        String type =
+                ((RadioButton) findViewById(selectedId))
+                        .getText()
+                        .toString();
 
-        long newRowId = db.insert("tasks", null, values);
-        db.close();
+        long result = databaseHelper.insertTask(
+                date,
+                title,
+                description,
+                priority,
+                type
+        );
 
-        if (newRowId != -1) {
-            Toast.makeText(this, "Task Saved!", Toast.LENGTH_SHORT).show();
-            finish(); // Closes QuickAddActivity and returns to previous (main) screen
+        if (result != -1) {
+            Toast.makeText(this,
+                    "Task Saved!",
+                    Toast.LENGTH_SHORT
+            ).show();
+            finish();
         } else {
-            Toast.makeText(this, "Failed to save task", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,
+                    "Failed to save task",
+                    Toast.LENGTH_SHORT
+            ).show();
         }
     }
 }

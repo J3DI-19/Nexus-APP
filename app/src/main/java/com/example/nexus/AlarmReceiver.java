@@ -1,71 +1,117 @@
 package com.example.nexus;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.os.Build;
 import android.util.Log;
-import android.widget.Toast;
+
 import androidx.core.app.NotificationCompat;
 
 public class AlarmReceiver extends BroadcastReceiver {
 
-    private static final String CHANNEL_ID = "alarm_channel";
     private static final String TAG = "AlarmReceiver";
+    private static final String CHANNEL_ID = "alarm_channel";
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        Log.d(TAG, "onReceive triggered");
 
-        String alarmTime = intent.getStringExtra("alarm_time");
-        Log.d(TAG, "Alarm time received: " + alarmTime);
-
-        // Block if alarm_time is null
-        if (alarmTime == null) {
-            Log.w("AlarmReceiver", "Received alarm without alarm_time. Skipping notification.");
+        if (intent == null ||
+                !"com.example.nexus.ALARM_TRIGGERED".equals(intent.getAction())) {
+            Log.w(TAG, "Ignored unrelated broadcast");
             return;
         }
 
-        // Show a toast for immediate visual feedback (if system allows)
-        Toast.makeText(context, "Alarm Triggered! Time: " + alarmTime, Toast.LENGTH_LONG).show();
+        String alarmTime = intent.getStringExtra("alarm_time");
+        String repeatDay = intent.getStringExtra("repeat_day");
+        long alarmId = intent.getLongExtra("alarm_id", -1);
 
-        // Launch AlarmSplashActivity
-        Intent splashIntent = new Intent(context, AlarmSplashActivity.class);
-        splashIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); // Important when starting activity from receiver
-        context.startActivity(splashIntent);
+        if (alarmTime == null || alarmId == -1) {
+            Log.e(TAG, "Missing alarm data. Cannot proceed.");
+            return;
+        }
 
-        // Create notification channel and show notification
+        Log.d(TAG, "Alarm triggered at " + alarmTime +
+                (repeatDay != null ? (" | Repeat: " + repeatDay) : ""));
+
+        // -------------------------------------------------
+        // 🔴 DISABLE ONE-TIME ALARM IN DB
+        // -------------------------------------------------
+        if (repeatDay == null || repeatDay.trim().isEmpty()) {
+            try {
+                SecureDatabaseManager
+                        .getInstance()
+                        .getDatabaseHelper()
+                        .updateEnabledStatus(alarmId, false);
+
+                Log.d(TAG, "One-time alarm disabled in DB. ID=" + alarmId);
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to disable one-time alarm", e);
+            }
+        }
+
         createNotificationChannel(context);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.alarm) // Replace with your icon
-                .setContentTitle("Alarm Triggered")
-                .setContentText("It's time! Set for: " + alarmTime)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true);
+        // -------------------------------------------------
+        // Intent to launch full-screen alarm UI
+        // -------------------------------------------------
+        Intent splashIntent = new Intent(context, AlarmSplashActivity.class);
+        splashIntent.putExtra("alarm_time", alarmTime);
+        splashIntent.putExtra("repeat_day", repeatDay);
+        splashIntent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK |
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP
+        );
 
-        NotificationManager notificationManager =
+        PendingIntent fullScreenIntent =
+                PendingIntent.getActivity(
+                        context,
+                        (int) alarmId,
+                        splashIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT |
+                                PendingIntent.FLAG_IMMUTABLE
+                );
+
+        // -------------------------------------------------
+        // Alarm notification
+        // -------------------------------------------------
+        NotificationCompat.Builder builder =
+                new NotificationCompat.Builder(context, CHANNEL_ID)
+                        .setSmallIcon(R.drawable.alarm)
+                        .setContentTitle("Alarm")
+                        .setContentText("Alarm set for " + alarmTime)
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setCategory(NotificationCompat.CATEGORY_ALARM)
+                        .setAutoCancel(true)
+                        .setContentIntent(fullScreenIntent)
+                        .setFullScreenIntent(fullScreenIntent, true);
+
+        NotificationManager manager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        int notificationId = (int) System.currentTimeMillis();
-        notificationManager.notify(notificationId, builder.build());
 
-        Log.d(TAG, "Notification sent with ID: " + notificationId);
+        manager.notify((int) alarmId, builder.build());
     }
 
     private void createNotificationChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            CharSequence name = "Alarm Channel";
-            String description = "Channel for alarm notifications";
-            int importance = NotificationManager.IMPORTANCE_HIGH;
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, name, importance);
-            channel.setDescription(description);
-            NotificationManager notificationManager =
-                    context.getSystemService(NotificationManager.class);
-            notificationManager.createNotificationChannel(channel);
+            NotificationChannel channel =
+                    new NotificationChannel(
+                            CHANNEL_ID,
+                            "Alarm Notifications",
+                            NotificationManager.IMPORTANCE_HIGH
+                    );
 
-            Log.d(TAG, "Notification channel created");
+            channel.setLockscreenVisibility(
+                    android.app.Notification.VISIBILITY_PUBLIC
+            );
+
+            NotificationManager manager =
+                    context.getSystemService(NotificationManager.class);
+
+            manager.createNotificationChannel(channel);
         }
     }
 }

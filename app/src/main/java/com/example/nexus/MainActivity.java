@@ -11,9 +11,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.nexus.SettingsActivity;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
-import android.content.Intent;
 import android.os.Build;
 import android.util.Log;
 
@@ -23,7 +20,28 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        if (!SecureDatabaseManager.getInstance().isUnlocked()) {
+            // Safety net: DB must never be accessed without unlock
+            startActivity(new Intent(this, SplashActivity.class));
+            finish();
+            return;
+        }
+
+
         setContentView(R.layout.activity_main);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+
+                requestPermissions(
+                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                        1001
+                );
+            }
+        }
+
 
         // TEMP: Manually trigger the notification logic for testing
        // MidnightTaskNotifier.triggerTestNotification(this);
@@ -32,7 +50,6 @@ public class MainActivity extends AppCompatActivity {
 
         // Buttons
         Button calendarButton = findViewById(R.id.calendarButton);
-        Button checklistButton = findViewById(R.id.checklistButton);
         Button notesButton = findViewById(R.id.notesButton);
         Button alarmsTimersButton = findViewById(R.id.alarmsTimersButton);
         Button quickAddButton = findViewById(R.id.quickAddButton);
@@ -48,11 +65,6 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Checklist Button Click
-        checklistButton.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, ChecklistActivity.class);
-            startActivity(intent);
-        });
 
         // Notes Button Click
         notesButton.setOnClickListener(v -> {
@@ -95,8 +107,12 @@ public class MainActivity extends AppCompatActivity {
         AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         Intent intent = new Intent(this, MidnightTaskNotifier.class);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                this,
+                9999,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+
 
         java.util.Calendar calendar = java.util.Calendar.getInstance();
         calendar.set(java.util.Calendar.HOUR_OF_DAY, 0);

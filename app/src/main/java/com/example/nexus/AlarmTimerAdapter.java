@@ -4,50 +4,63 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.CheckBox;
+import android.widget.Switch;
 import android.widget.TextView;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
+
 import java.util.List;
 
-public class AlarmTimerAdapter extends RecyclerView.Adapter<AlarmTimerAdapter.ViewHolder> {
+public class AlarmTimerAdapter
+        extends RecyclerView.Adapter<AlarmTimerAdapter.ViewHolder> {
+
     private final Context context;
     private final List<AlarmTimerItem> items;
     private final DatabaseHelper helper;
     private final OnEnableToggleListener enableToggleListener;
 
-    // Interface for callback to activity
+    // -----------------------------------------
+    // Callback interface (Activity authority)
+    // -----------------------------------------
     public interface OnEnableToggleListener {
         void onEnableToggled(AlarmTimerItem item, boolean isEnabled);
         void onDeleteRequested(AlarmTimerItem item);
     }
 
-    public AlarmTimerAdapter(Context context, List<AlarmTimerItem> items, DatabaseHelper helper, OnEnableToggleListener listener) {
+    public AlarmTimerAdapter(
+            Context context,
+            List<AlarmTimerItem> items,
+            DatabaseHelper helper,
+            OnEnableToggleListener listener
+    ) {
         this.context = context;
         this.items = items;
         this.helper = helper;
         this.enableToggleListener = listener;
     }
 
+    // -----------------------------------------
+    // ViewHolder
+    // -----------------------------------------
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView nameTextView;
-        TextView repeatTextView;
-        CheckBox enableCheckBox;
-        Button deleteButton;
+        TextView primaryTextView;
+        TextView secondaryTextView;
+        Switch enableSwitch;
 
         public ViewHolder(View itemView) {
             super(itemView);
-            nameTextView = itemView.findViewById(R.id.nameTextView);
-            repeatTextView = itemView.findViewById(R.id.repeatTextView);
-            enableCheckBox = itemView.findViewById(R.id.enableCheckBox);
-            deleteButton = itemView.findViewById(R.id.deleteButton);
+            primaryTextView = itemView.findViewById(R.id.primaryTextView);
+            secondaryTextView = itemView.findViewById(R.id.secondaryTextView);
+            enableSwitch = itemView.findViewById(R.id.enableSwitch);
         }
     }
 
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_alarm_timer, parent, false);
+        View view =
+                LayoutInflater.from(context)
+                        .inflate(R.layout.item_alarm_timer, parent, false);
         return new ViewHolder(view);
     }
 
@@ -55,58 +68,82 @@ public class AlarmTimerAdapter extends RecyclerView.Adapter<AlarmTimerAdapter.Vi
     public void onBindViewHolder(ViewHolder holder, int position) {
         AlarmTimerItem item = items.get(position);
 
-        // Set time and type
-        holder.nameTextView.setText(item.getTime() + " [" + item.getType() + "]");
+        boolean isAlarm = item.getType().equals("Alarm");
 
-        // Set repeat days or 'One-time'
-        String repeatDays = item.getRepeatDays();
-        if (repeatDays == null || repeatDays.trim().isEmpty()) {
-            holder.repeatTextView.setText("One-time");
+        // -----------------------------------------
+        // PRIMARY TEXT
+        // -----------------------------------------
+        if (isAlarm) {
+            // Alarm → time on top
+            holder.primaryTextView.setText(item.getTime());
         } else {
-            holder.repeatTextView.setText("Repeats: " + repeatDays);
+            // Timer → name on top
+            holder.primaryTextView.setText(item.getName());
         }
 
-        // Remove any existing listener before changing checked state to avoid unwanted triggers
-        holder.enableCheckBox.setOnCheckedChangeListener(null);
-        holder.enableCheckBox.setChecked(item.isEnabled());
+        // -----------------------------------------
+        // SECONDARY TEXT
+        // -----------------------------------------
+        if (isAlarm) {
+            String repeatLabel;
 
-        // Set checkbox listener
-        holder.enableCheckBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            // Update DB enabled state
-            helper.updateEnabledStatus(item.getId(), isChecked);
+            if (item.getRepeatDays() == null || item.getRepeatDays().trim().isEmpty()) {
+                repeatLabel = "Ring once";
+            } else {
+                repeatLabel = formatRepeatDays(item.getRepeatDays());
+            }
 
-            // Notify the activity via callback
+            String namePart =
+                    (item.getName() == null || item.getName().isEmpty())
+                            ? ""
+                            : " | " + item.getName();
+
+            holder.secondaryTextView.setText(repeatLabel + namePart);
+
+        } else {
+            // Timer → duration below
+            holder.secondaryTextView.setText(item.getTime());
+        }
+
+        // -----------------------------------------
+        // ENABLE SWITCH (safe rebind)
+        // -----------------------------------------
+        holder.enableSwitch.setOnCheckedChangeListener(null);
+        holder.enableSwitch.setChecked(item.isEnabled());
+
+        holder.enableSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+
+            item.setEnabled(isChecked);
+
             if (enableToggleListener != null) {
                 enableToggleListener.onEnableToggled(item, isChecked);
             }
-
-            // Update local item state to keep UI consistent
-            item.setEnabled(isChecked);
         });
 
-        // Handle delete button
-        holder.deleteButton.setOnClickListener(v -> {
+        // -----------------------------------------
+        // LONG PRESS → DELETE
+        // -----------------------------------------
+        holder.itemView.setOnLongClickListener(v -> {
+
             new AlertDialog.Builder(context)
                     .setTitle("Delete")
-                    .setMessage("Delete this alarm/timer?")
-                    .setPositiveButton("Yes", (dialog, which) -> {
-                        // Delete from DB
-                        helper.deleteAlarmOrTimer(item.getId());
+                    .setMessage("Delete this " + item.getType().toLowerCase() + "?")
+                    .setPositiveButton("Delete", (dialog, which) -> {
 
-                        // Notify activity for any cleanup like canceling alarms
                         if (enableToggleListener != null) {
                             enableToggleListener.onDeleteRequested(item);
                         }
 
-                        // Remove from list and notify adapter
                         int pos = holder.getAdapterPosition();
                         if (pos != RecyclerView.NO_POSITION) {
                             items.remove(pos);
                             notifyItemRemoved(pos);
                         }
                     })
-                    .setNegativeButton("No", null)
+                    .setNegativeButton("Cancel", null)
                     .show();
+
+            return true;
         });
     }
 
@@ -115,19 +152,43 @@ public class AlarmTimerAdapter extends RecyclerView.Adapter<AlarmTimerAdapter.Vi
         return items.size();
     }
 
-    // Updated model class with setter for isEnabled
+    // -----------------------------------------
+    // HELPERS
+    // -----------------------------------------
+    private String formatRepeatDays(String days) {
+        // "Monday, Tuesday, Wednesday" → "M T W"
+        StringBuilder sb = new StringBuilder();
+        for (String day : days.split(", ")) {
+            sb.append(day.substring(0, 3)).append(" ");
+        }
+        return sb.toString().trim();
+    }
+
+    // -----------------------------------------
+    // MODEL
+    // -----------------------------------------
     public static class AlarmTimerItem {
+
         private final long id;
-        private final String time;
-        private final String type;       // "Alarm" or "Timer"
+        private final String time;        // Alarm time OR timer duration
+        private final String type;        // "Alarm" or "Timer"
         private final String repeatDays;
+        private final String name;
         private boolean isEnabled;
 
-        public AlarmTimerItem(long id, String time, String type, String repeatDays, boolean isEnabled) {
+        public AlarmTimerItem(
+                long id,
+                String time,
+                String type,
+                String repeatDays,
+                String name,
+                boolean isEnabled
+        ) {
             this.id = id;
             this.time = time;
             this.type = type;
             this.repeatDays = repeatDays;
+            this.name = name;
             this.isEnabled = isEnabled;
         }
 
@@ -145,6 +206,10 @@ public class AlarmTimerAdapter extends RecyclerView.Adapter<AlarmTimerAdapter.Vi
 
         public String getRepeatDays() {
             return repeatDays;
+        }
+
+        public String getName() {
+            return name;
         }
 
         public boolean isEnabled() {

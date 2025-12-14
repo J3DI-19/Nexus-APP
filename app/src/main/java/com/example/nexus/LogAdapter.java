@@ -1,6 +1,5 @@
 package com.example.nexus;
 
-import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,30 +12,23 @@ import java.util.List;
 
 public class LogAdapter extends RecyclerView.Adapter<LogAdapter.ViewHolder> {
 
-    private Context context;
-    private List<LogActivity.LogItem> logItems;
+    private final List<LogActivity.LogItem> logItems;
     private OnItemClickListener listener;
 
-    // Interface for click listener
     public interface OnItemClickListener {
         void onItemClick(int position);
     }
 
-    // Setter for the click listener
     public void setOnItemClickListener(OnItemClickListener listener) {
         this.listener = listener;
     }
 
-    public LogAdapter(Context context, List<LogActivity.LogItem> logItems) {
-        this.context = context;
+    public LogAdapter(List<LogActivity.LogItem> logItems) {
         this.logItems = logItems;
     }
 
-    // ViewHolder class for RecyclerView
     public class ViewHolder extends RecyclerView.ViewHolder {
-        TextView logType;
-        TextView logTitle;
-        TextView logTimestamp;
+        TextView logType, logTitle, logTimestamp;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -44,7 +36,6 @@ public class LogAdapter extends RecyclerView.Adapter<LogAdapter.ViewHolder> {
             logTitle = itemView.findViewById(R.id.log_title);
             logTimestamp = itemView.findViewById(R.id.log_timestamp);
 
-            // Handle item click
             itemView.setOnClickListener(v -> {
                 if (listener != null) {
                     int position = getAdapterPosition();
@@ -58,13 +49,18 @@ public class LogAdapter extends RecyclerView.Adapter<LogAdapter.ViewHolder> {
 
     @NonNull
     @Override
-    public LogAdapter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.log_item, parent, false);
+    public ViewHolder onCreateViewHolder(
+            @NonNull ViewGroup parent,
+            int viewType
+    ) {
+        View view = LayoutInflater
+                .from(parent.getContext())
+                .inflate(R.layout.log_item, parent, false);
         return new ViewHolder(view);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull LogAdapter.ViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         LogActivity.LogItem item = logItems.get(position);
         holder.logType.setText(item.type);
         holder.logTitle.setText(item.title);

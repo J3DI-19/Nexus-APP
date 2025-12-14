@@ -4,8 +4,6 @@
     package="com.example.nexus">
 
     <!-- Permissions -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
@@ -16,7 +14,6 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
 
 
@@ -43,7 +40,7 @@
         </activity>
 
         <!-- Main Activity -->
-        <activity android:name=".MainActivity" android:exported="true"/>
+        <activity android:name=".MainActivity" android:exported="false"/>
 
         <!-- Settings Activity -->
         <activity android:name=".SettingsActivity" android:exported="true"/>
@@ -53,9 +50,8 @@
         <activity android:name=".CalendarActivity"/>
         <activity android:name=".QuickAddActivity"/>
         <activity android:name=".UpcomingActivity"/>
-        <activity android:name=".AlarmsTimersActivity" android:exported="true"/>
-        <activity android:name=".ChecklistActivity" android:exported="true"/>
-        <activity android:name=".AlarmSplashActivity" android:exported="true"/>
+        <activity android:name=".AlarmsTimersActivity" android:exported="false"/>
+        <activity android:name=".AlarmSplashActivity" android:exported="false"/>
         <activity android:name=".NotesActivity"/>
         <activity android:name=".CreateNoteActivity"/>
         <activity android:name=".AuthFailActivity" android:exported="true"/>
@@ -66,20 +62,40 @@
         </receiver>
 
         <!-- Alarm Receiver -->
-        <receiver android:name=".AlarmReceiver"
-            android:exported="true">
+        <receiver
+            android:name=".AlarmReceiver"
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.example.nexus.ALARM_TRIGGERED"/>
-                <action android:name="com.example.nexus.TIMER_FINISHED" />
-                <action android:name="com.example.nexus.CHECK_ALARM_PERMISSION"/>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".TimerReceiver" android:exported="true"/>
+        <receiver
+            android:name=".TimerReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.nexus.TIMER_ENDED"/>
+            </intent-filter>
+        </receiver>
 
-        <activity android:name=".TimerSplashActivity"
-            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"/>
+
+        <activity
+            android:name=".TimerSplashActivity"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTop"/>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
 
 
 

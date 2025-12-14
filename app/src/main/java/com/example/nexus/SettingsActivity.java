@@ -5,323 +5,392 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
+import net.sqlcipher.database.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.text.InputType;
 import android.view.View;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.Toast;
-
+import android.widget.*;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Iterator;
 import java.util.concurrent.Executor;
 
+import javax.crypto.AEADBadTagException;
+
 public class SettingsActivity extends AppCompatActivity {
 
-    private static final String APP_LOCK_ENABLED_KEY = "AppLockEnabled";
-    private CheckBox appLockCheckbox;
-    private Button setLockButton;
-    private LinearLayout protectedSettingsContainer;
-    private CheckBox fingerprintCheckbox;
-
-    private SharedPreferences sharedPreferences;
     private static final String PREFS_NAME = "AppPrefs";
     private static final String PIN_KEY = "PinCode";
-    private static final String FINGERPRINT_ENABLED_KEY = "FingerprintEnabled";
-
+    private static final String APP_LOCK_KEY = "AppLockEnabled";
+    private static final String FINGERPRINT_KEY = "FingerprintEnabled";
     private static final int IMPORT_FILE_REQUEST_CODE = 101;
+    private static final int MAX_PIN_ATTEMPTS = 3;
+
+    private int pinAttempts = 0;
+
+    private CheckBox appLockCheckbox;
+    private CheckBox fingerprintCheckbox;
+    private LinearLayout protectedContainer;
+    private SharedPreferences prefs;
+
+    // -------------------------------------------------
+    // LIFECYCLE
+    // -------------------------------------------------
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.settings_activity);
 
-        setLockButton = findViewById(R.id.setlock);
-        protectedSettingsContainer = findViewById(R.id.protectedSettingsContainer);
-        fingerprintCheckbox = findViewById(R.id.fingerprintCheckbox);
+        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
         appLockCheckbox = findViewById(R.id.appLockCheckbox);
+        fingerprintCheckbox = findViewById(R.id.fingerprintCheckbox);
+        protectedContainer = findViewById(R.id.protectedSettingsContainer);
 
-        sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-
-        // Fingerprint toggle
-        boolean fingerprintEnabled = sharedPreferences.getBoolean(FINGERPRINT_ENABLED_KEY, false);
-        fingerprintCheckbox.setChecked(fingerprintEnabled);
-        fingerprintCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            sharedPreferences.edit().putBoolean(FINGERPRINT_ENABLED_KEY, isChecked).apply();
-        });
-
-        // App Lock toggle
-        boolean appLockEnabled = sharedPreferences.getBoolean("AppLockEnabled", false);
-        appLockCheckbox.setChecked(appLockEnabled);
-        appLockCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            sharedPreferences.edit().putBoolean("AppLockEnabled", isChecked).apply();
-            Toast.makeText(this, "App Lock " + (isChecked ? "Enabled" : "Disabled"), Toast.LENGTH_SHORT).show();
-        });
-
-        if (isPinSet()) {
-            promptForAuthentication();
-        } else {
-            protectedSettingsContainer.setVisibility(View.VISIBLE);
-        }
-
-        setLockButton.setOnClickListener(v -> showPinSetupDialog());
-
+        Button setPinButton = findViewById(R.id.setlock);
         Button exportButton = findViewById(R.id.exportButton);
         Button importButton = findViewById(R.id.importButton);
 
+        setupAppLock();
+        setupFingerprint();
+        authenticateIfNeeded();
+
+        setPinButton.setOnClickListener(v -> showPinSetupDialog());
         exportButton.setOnClickListener(v -> exportDatabase());
-        importButton.setOnClickListener(v -> openFilePickerForImport());
+        importButton.setOnClickListener(v -> openFilePicker());
     }
 
+    // -------------------------------------------------
+    // AUTHENTICATION
+    // -------------------------------------------------
 
-    private boolean isPinSet() {
-        String pin = sharedPreferences.getString(PIN_KEY, "");
-        return !pin.isEmpty();
-    }
-
-    private void promptForAuthentication() {
-        protectedSettingsContainer.setVisibility(View.GONE);
-        boolean fingerprintEnabled = sharedPreferences.getBoolean(FINGERPRINT_ENABLED_KEY, false);
-
-        if (fingerprintEnabled) {
-            showBiometricPrompt();
+    private void authenticateIfNeeded() {
+        if (isPinSet()) {
+            protectedContainer.setVisibility(View.GONE);
+            if (prefs.getBoolean(FINGERPRINT_KEY, false)) {
+                showBiometricPrompt();
+            } else {
+                showPinAuthDialog();
+            }
         } else {
-            showPinAuthDialog();
+            protectedContainer.setVisibility(View.VISIBLE);
         }
     }
 
     private void showBiometricPrompt() {
         Executor executor = ContextCompat.getMainExecutor(this);
-        BiometricPrompt biometricPrompt = new BiometricPrompt(this, executor,
-                new BiometricPrompt.AuthenticationCallback() {
-                    @Override
-                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                        runOnUiThread(() -> {
-                            Toast.makeText(SettingsActivity.this, "Authenticated with Fingerprint", Toast.LENGTH_SHORT).show();
-                            protectedSettingsContainer.setVisibility(View.VISIBLE);
-                        });
-                    }
 
-                    @Override
-                    public void onAuthenticationError(int errorCode, CharSequence errString) {
-                        runOnUiThread(() -> {
-                            if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON || errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
-                                showPinAuthDialog();
-                            } else {
-                                Toast.makeText(SettingsActivity.this, "Fingerprint error: " + errString, Toast.LENGTH_SHORT).show();
-                                showPinAuthDialog();
+        BiometricPrompt prompt =
+                new BiometricPrompt(this, executor,
+                        new BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(
+                                    BiometricPrompt.AuthenticationResult result) {
+                                runOnUiThread(() ->
+                                        protectedContainer.setVisibility(View.VISIBLE));
+                            }
+
+                            @Override
+                            public void onAuthenticationError(
+                                    int errorCode, CharSequence errString) {
+                                runOnUiThread(SettingsActivity.this::showPinAuthDialog);
                             }
                         });
-                    }
 
-                    @Override
-                    public void onAuthenticationFailed() {
-                        runOnUiThread(() -> Toast.makeText(SettingsActivity.this, "Fingerprint not recognized", Toast.LENGTH_SHORT).show());
-                    }
-                });
+        BiometricPrompt.PromptInfo info =
+                new BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("Authenticate")
+                        .setSubtitle("Use fingerprint or PIN")
+                        .setNegativeButtonText("Use PIN")
+                        .build();
 
-        BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Authenticate")
-                .setSubtitle("Use fingerprint or enter PIN")
-                .setNegativeButtonText("Use PIN")
-                .build();
-
-        biometricPrompt.authenticate(promptInfo);
+        prompt.authenticate(info);
     }
 
     private void showPinAuthDialog() {
-        final EditText pinInput = new EditText(this);
-        pinInput.setHint("Enter PIN");
+        EditText pinInput = new EditText(this);
+        pinInput.setInputType(
+                InputType.TYPE_CLASS_NUMBER |
+                        InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        );
 
         new AlertDialog.Builder(this)
-                .setTitle("Authentication Required")
+                .setTitle("Enter PIN")
                 .setView(pinInput)
                 .setCancelable(false)
-                .setPositiveButton("OK", (dialog, which) -> {
-                    String enteredPin = pinInput.getText().toString();
-                    String hashedEnteredPin = hashPin(enteredPin);
-                    String savedHashedPin = sharedPreferences.getString(PIN_KEY, "");
+                .setPositiveButton("OK", (d, w) -> {
+                    String entered = hashPin(pinInput.getText().toString());
+                    String stored = prefs.getString(PIN_KEY, "");
 
-                    if (hashedEnteredPin.equals(savedHashedPin)) {
-                        Toast.makeText(this, "Authentication successful", Toast.LENGTH_SHORT).show();
-                        protectedSettingsContainer.setVisibility(View.VISIBLE);
+                    if (entered.equals(stored)) {
+                        pinAttempts = 0;
+                        protectedContainer.setVisibility(View.VISIBLE);
                     } else {
-                        Toast.makeText(this, "Incorrect PIN. Try again.", Toast.LENGTH_SHORT).show();
-                        showPinAuthDialog();
+                        pinAttempts++;
+                        if (pinAttempts >= MAX_PIN_ATTEMPTS) {
+                            finish();
+                        } else {
+                            showPinAuthDialog();
+                        }
                     }
                 })
-                .setNegativeButton("Cancel", (dialog, which) -> {
-                    Toast.makeText(this, "Authentication cancelled", Toast.LENGTH_SHORT).show();
-                    finish();
-                })
+                .setNegativeButton("Cancel", (d, w) -> finish())
                 .show();
     }
 
+    // -------------------------------------------------
+    // PIN SETUP
+    // -------------------------------------------------
+
     private void showPinSetupDialog() {
-        final EditText pinInput = new EditText(this);
-        pinInput.setHint("Enter new PIN");
+        EditText pinInput = new EditText(this);
+        pinInput.setInputType(
+                InputType.TYPE_CLASS_NUMBER |
+                        InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        );
 
         new AlertDialog.Builder(this)
                 .setTitle("Set PIN")
                 .setView(pinInput)
-                .setCancelable(false)
-                .setPositiveButton("Save", (dialog, which) -> {
+                .setPositiveButton("Save", (d, w) -> {
                     String pin = pinInput.getText().toString();
                     if (!pin.isEmpty()) {
-                        String hashedPin = hashPin(pin);
-                        sharedPreferences.edit().putString(PIN_KEY, hashedPin).apply();
-                        Toast.makeText(this, "PIN Set Successfully", Toast.LENGTH_SHORT).show();
-                        protectedSettingsContainer.setVisibility(View.GONE);
-                        promptForAuthentication();
-                    } else {
-                        Toast.makeText(this, "PIN cannot be empty", Toast.LENGTH_SHORT).show();
+                        prefs.edit()
+                                .putString(PIN_KEY, hashPin(pin))
+                                .apply();
+                        authenticateIfNeeded();
                     }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private String hashPin(String pin) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(pin.getBytes());
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
-            }
-            return hexString.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("SHA-256 algorithm not found", e);
-        }
+    private boolean isPinSet() {
+        return !prefs.getString(PIN_KEY, "").isEmpty();
     }
 
-    // --- Export & Import logic unchanged ---
+    // -------------------------------------------------
+    // TOGGLES
+    // -------------------------------------------------
+
+    private void setupAppLock() {
+        appLockCheckbox.setChecked(prefs.getBoolean(APP_LOCK_KEY, false));
+        appLockCheckbox.setOnCheckedChangeListener(
+                (b, checked) -> prefs.edit().putBoolean(APP_LOCK_KEY, checked).apply()
+        );
+    }
+
+    private void setupFingerprint() {
+        BiometricManager bm = BiometricManager.from(this);
+        boolean supported =
+                bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        == BiometricManager.BIOMETRIC_SUCCESS;
+
+        fingerprintCheckbox.setEnabled(supported);
+        fingerprintCheckbox.setChecked(
+                supported && prefs.getBoolean(FINGERPRINT_KEY, false)
+        );
+
+        fingerprintCheckbox.setOnCheckedChangeListener(
+                (b, checked) -> prefs.edit().putBoolean(FINGERPRINT_KEY, checked).apply()
+        );
+    }
+
+    // -------------------------------------------------
+    // EXPORT / IMPORT (SECURE)
+    // -------------------------------------------------
+
     private void exportDatabase() {
-        try {
-            JSONObject dbJson = new JSONObject();
-            SQLiteDatabase db = new DatabaseHelper(this).getReadableDatabase();
-            Cursor tableCursor = db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null);
 
-            while (tableCursor.moveToNext()) {
-                String tableName = tableCursor.getString(0);
-                if (tableName.equals("android_metadata") || tableName.equals("sqlite_sequence")) continue;
+        EditText keyInput = new EditText(this);
+        keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
-                JSONArray tableData = new JSONArray();
-                Cursor cursor = db.rawQuery("SELECT * FROM " + tableName, null);
-
-                while (cursor.moveToNext()) {
-                    JSONObject row = new JSONObject();
-                    for (int i = 0; i < cursor.getColumnCount(); i++) {
-                        row.put(cursor.getColumnName(i), cursor.getString(i));
+        new AlertDialog.Builder(this)
+                .setTitle("Export Encryption Key")
+                .setMessage("This key is required to import the backup.")
+                .setView(keyInput)
+                .setPositiveButton("Export", (d, w) -> {
+                    String key = keyInput.getText().toString();
+                    if (key.isEmpty()) {
+                        Toast.makeText(this, "Key cannot be empty", Toast.LENGTH_SHORT).show();
+                        return;
                     }
-                    tableData.put(row);
+                    doEncryptedExport(key.toCharArray());
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void doEncryptedExport(char[] key) {
+        try {
+            SQLiteDatabase db =
+                    SecureDatabaseManager.getInstance()
+                            .getDatabaseHelper()
+                            .getDb();
+
+            JSONObject root = new JSONObject();
+            Cursor tables =
+                    db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null);
+
+            while (tables.moveToNext()) {
+                String table = tables.getString(0);
+                if (table.equals("sqlite_sequence")) continue;
+
+                JSONArray rows = new JSONArray();
+                Cursor c = db.rawQuery("SELECT * FROM " + table, null);
+
+                while (c.moveToNext()) {
+                    JSONObject row = new JSONObject();
+                    for (int i = 0; i < c.getColumnCount(); i++) {
+                        row.put(c.getColumnName(i), c.getString(i));
+                    }
+                    rows.put(row);
                 }
-                dbJson.put(tableName, tableData);
-                cursor.close();
+                c.close();
+                root.put(table, rows);
+            }
+            tables.close();
+
+            byte[] encrypted =
+                    ExportCrypto.encrypt(root.toString().getBytes(), key);
+
+            File dir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            File out = new File(dir, "nexus_backup.enc");
+
+            try (FileOutputStream fos = new FileOutputStream(out)) {
+                fos.write(encrypted);
             }
 
-            tableCursor.close();
-            db.close();
-
-            String fileName = "nexus_backup_" + System.currentTimeMillis() + ".json";
-            File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-            File file = new File(downloadsDir, fileName);
-
-            FileOutputStream fos = new FileOutputStream(file);
-            fos.write(dbJson.toString().getBytes());
-            fos.close();
-
-            Toast.makeText(this, "Exported to Downloads/" + fileName, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Encrypted export successful", Toast.LENGTH_LONG).show();
 
         } catch (Exception e) {
-            e.printStackTrace();
             Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show();
         }
     }
 
-    public void importDatabaseFromUri(Uri uri) {
-        try {
-            InputStream inputStream = getContentResolver().openInputStream(uri);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-            StringBuilder builder = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                builder.append(line);
-            }
 
-            JSONObject dbJson = new JSONObject(builder.toString());
-            SQLiteDatabase db = new DatabaseHelper(this).getWritableDatabase();
+    private void openFilePicker() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.setType("application/json");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(i, IMPORT_FILE_REQUEST_CODE);
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, @Nullable Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == IMPORT_FILE_REQUEST_CODE && result == RESULT_OK && data != null) {
+            importDatabase(data.getData());
+        }
+    }
+
+    private void importDatabase(Uri uri) {
+
+        EditText keyInput = new EditText(this);
+        keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Import Decryption Key")
+                .setView(keyInput)
+                .setPositiveButton("Import", (d, w) -> {
+                    String key = keyInput.getText().toString();
+                    if (key.isEmpty()) {
+                        Toast.makeText(this, "Key required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    doEncryptedImport(uri, key.toCharArray());
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void doEncryptedImport(Uri uri, char[] key) {
+
+        try {
+            InputStream in = getContentResolver().openInputStream(uri);
+            byte[] data = readAll(in);
+            in.close();
+
+            byte[] json =
+                    ExportCrypto.decrypt(data, key);
+
+            JSONObject root = new JSONObject(new String(json));
+
+            SQLiteDatabase db =
+                    SecureDatabaseManager.getInstance()
+                            .getDatabaseHelper()
+                            .getDb();
+
             db.beginTransaction();
 
-            Iterator<String> keys = dbJson.keys();
+            Iterator<String> keys = root.keys();
             while (keys.hasNext()) {
-                String tableName = keys.next();
-                JSONArray rows = dbJson.getJSONArray(tableName);
+                String table = keys.next();
+                JSONArray rows = root.getJSONArray(table);
 
-                db.delete(tableName, null, null);
+                db.delete(table, null, null);
 
                 for (int i = 0; i < rows.length(); i++) {
                     JSONObject row = rows.getJSONObject(i);
-                    ContentValues values = new ContentValues();
-
-                    Iterator<String> columns = row.keys();
-                    while (columns.hasNext()) {
-                        String column = columns.next();
-                        values.put(column, row.getString(column));
+                    ContentValues v = new ContentValues();
+                    Iterator<String> cols = row.keys();
+                    while (cols.hasNext()) {
+                        String col = cols.next();
+                        v.put(col, row.getString(col));
                     }
-                    db.insert(tableName, null, values);
+                    db.insert(table, null, v);
                 }
             }
 
             db.setTransactionSuccessful();
             db.endTransaction();
-            db.close();
 
             Toast.makeText(this, "Import successful", Toast.LENGTH_SHORT).show();
 
+        } catch (AEADBadTagException e) {
+            Toast.makeText(this, "Wrong key", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            e.printStackTrace();
             Toast.makeText(this, "Import failed", Toast.LENGTH_SHORT).show();
         }
     }
 
-    public void openFilePickerForImport() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.setType("application/json");
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(intent, IMPORT_FILE_REQUEST_CODE);
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        byte[] tmp = new byte[4096];
+        int read;
+        while ((read = in.read(tmp)) != -1) {
+            buffer.write(tmp, 0, read);
+        }
+        return buffer.toByteArray();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == IMPORT_FILE_REQUEST_CODE && resultCode == RESULT_OK) {
-            if (data != null) {
-                Uri uri = data.getData();
-                importDatabaseFromUri(uri);
-            }
+    // -------------------------------------------------
+    // HASHING
+    // -------------------------------------------------
+
+    private String hashPin(String pin) {
+        try {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            byte[] h = d.digest(pin.getBytes());
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
         }
     }
 }

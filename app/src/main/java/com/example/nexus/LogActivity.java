@@ -1,6 +1,6 @@
 package com.example.nexus;
 
-import android.content.DialogInterface;
+import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.view.View;
@@ -21,6 +21,7 @@ public class LogActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
     private TextView noLogsTextView;
     private Button clearLogButton;
+
     private DatabaseHelper dbHelper;
     private List<LogItem> logItems;
     private LogAdapter logAdapter;
@@ -28,10 +29,22 @@ public class LogActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 🔐 SAFETY CHECK
+        if (!SecureDatabaseManager.getInstance().isUnlocked()) {
+            startActivity(new Intent(this, SplashActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_log);
 
-        dbHelper = new DatabaseHelper(this);
-        recyclerView = findViewById(R.id.recyclerLog); // Make sure your layout has a RecyclerView with this id
+        // ✅ Get DB helper from SecureDatabaseManager
+        dbHelper = SecureDatabaseManager
+                .getInstance()
+                .getDatabaseHelper();
+
+        recyclerView = findViewById(R.id.recyclerLog);
         noLogsTextView = findViewById(R.id.no_logs_text);
         clearLogButton = findViewById(R.id.btnClearLog);
 
@@ -39,50 +52,62 @@ public class LogActivity extends AppCompatActivity {
 
         loadLogs();
 
-        clearLogButton.setOnClickListener(view -> {
-            new AlertDialog.Builder(LogActivity.this)
-                    .setTitle("Clear Log")
-                    .setMessage("Are you sure you want to delete all log entries?")
-                    .setPositiveButton("Yes", (dialog, which) -> {
-                        dbHelper.clearLogTable();
-                        logItems.clear();
-                        logAdapter.notifyDataSetChanged();
-                        updateEmptyState();
-                        Toast.makeText(LogActivity.this, "Log cleared", Toast.LENGTH_SHORT).show();
-                    })
-                    .setNegativeButton("No", null)
-                    .show();
-        });
+        clearLogButton.setOnClickListener(view ->
+                new AlertDialog.Builder(LogActivity.this)
+                        .setTitle("Clear Log")
+                        .setMessage("Are you sure you want to delete all log entries?")
+                        .setPositiveButton("Yes", (dialog, which) -> {
+                            dbHelper.clearLogTable();
+                            logItems.clear();
+                            logAdapter.notifyDataSetChanged();
+                            updateEmptyState();
+                            Toast.makeText(this, "Log cleared", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("No", null)
+                        .show()
+        );
     }
 
     private void loadLogs() {
         logItems = new ArrayList<>();
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery("SELECT * FROM log ORDER BY timestamp DESC", null);
 
-        if (cursor.moveToFirst()) {
-            do {
-                String type = cursor.getString(cursor.getColumnIndexOrThrow("type"));
-                String title = cursor.getString(cursor.getColumnIndexOrThrow("title"));
-                String description = cursor.getString(cursor.getColumnIndexOrThrow("description"));
-                String timestamp = cursor.getString(cursor.getColumnIndexOrThrow("timestamp"));
-                logItems.add(new LogItem(type, title, description != null ? description : "", timestamp));
-            } while (cursor.moveToNext());
+        Cursor cursor = dbHelper.getDb().rawQuery(
+                "SELECT * FROM log ORDER BY timestamp DESC",
+                null
+        );
+
+        while (cursor.moveToNext()) {
+            String type = cursor.getString(cursor.getColumnIndexOrThrow("type"));
+            String title = cursor.getString(cursor.getColumnIndexOrThrow("title"));
+            String description = cursor.getString(cursor.getColumnIndexOrThrow("description"));
+            String timestamp = cursor.getString(cursor.getColumnIndexOrThrow("timestamp"));
+
+            logItems.add(new LogItem(
+                    type,
+                    title,
+                    description != null ? description : "",
+                    timestamp
+            ));
         }
 
         cursor.close();
 
-        logAdapter = new LogAdapter(this, logItems);
+        logAdapter = new LogAdapter(logItems);
         recyclerView.setAdapter(logAdapter);
         updateEmptyState();
 
-        // Set item click listener for RecyclerView items
         logAdapter.setOnItemClickListener(position -> {
             LogItem item = logItems.get(position);
-            String message = "Type: " + item.type + "\n\nTitle: " + item.title +
-                    (item.description.isEmpty() ? "" : "\n\nDescription: " + item.description) +
-                    "\n\nTimestamp: " + item.timestamp;
 
-            new AlertDialog.Builder(LogActivity.this)
+            String message =
+                    "Type: " + item.type +
+                            "\n\nTitle: " + item.title +
+                            (item.description.isEmpty()
+                                    ? ""
+                                    : "\n\nDescription: " + item.description) +
+                            "\n\nTimestamp: " + item.timestamp;
+
+            new AlertDialog.Builder(this)
                     .setTitle("Log Details")
                     .setMessage(message)
                     .setPositiveButton("OK", null)
@@ -100,7 +125,9 @@ public class LogActivity extends AppCompatActivity {
         }
     }
 
-    // Simple POJO to hold log data
+    // -----------------------------
+    // Log Model
+    // -----------------------------
     public static class LogItem {
         String type;
         String title;
