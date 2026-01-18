@@ -1,13 +1,16 @@
 package com.example.nexus;
 
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.DragEvent;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -92,6 +95,42 @@ public class CreateNoteActivity extends AppCompatActivity {
 
         addBlockButton.setOnClickListener(v -> showBlockChoiceDialog());
         saveNoteButton.setOnClickListener(v -> saveNote());
+
+        blocksContainer.setOnDragListener((v, event) -> {
+
+            if (currentMode != EditorMode.REORDER) return false;
+
+            switch (event.getAction()) {
+
+                case DragEvent.ACTION_DROP: {
+
+                    View dragged = (View) event.getLocalState();
+
+                    // Remove first (IMPORTANT)
+                    blocksContainer.removeView(dragged);
+
+                    int childCount = blocksContainer.getChildCount();
+                    int dropIndex = getDropIndex(event.getY());
+
+                    // 🔒 Clamp index safely
+                    if (dropIndex < 0) dropIndex = 0;
+                    if (dropIndex > childCount) dropIndex = childCount;
+
+                    blocksContainer.addView(dragged, dropIndex);
+
+                    // Sync block list
+                    blocks.clear();
+                    for (int i = 0; i < blocksContainer.getChildCount(); i++) {
+                        blocks.add(blocksContainer.getChildAt(i));
+                    }
+
+                    return true;
+                }
+            }
+            return true;
+        });
+
+
     }
 
     // -----------------------------
@@ -109,14 +148,16 @@ public class CreateNoteActivity extends AppCompatActivity {
         currentMode = EditorMode.REORDER;
         setEditingEnabled(false);
         setBottomActionsEnabled(false);
+        showDragHandles(true);
         clearBlockHighlights();
-        Toast.makeText(this, "Reorder mode (coming soon)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Reorder mode enabled", Toast.LENGTH_SHORT).show();
     }
 
     private void exitSpecialMode() {
         currentMode = EditorMode.EDIT;
         setEditingEnabled(true);
         setBottomActionsEnabled(true);
+        showDragHandles(false);
         clearBlockHighlights();
         Toast.makeText(this, "Edit mode", Toast.LENGTH_SHORT).show();
     }
@@ -339,12 +380,48 @@ public class CreateNoteActivity extends AppCompatActivity {
     // -----------------------------
     private void attachBlock(View innerBlock) {
 
+        // -----------------------------
+        // WRAPPER (owns clicks & drag)
+        // -----------------------------
         LinearLayout wrapper = new LinearLayout(this);
         wrapper.setOrientation(LinearLayout.VERTICAL);
         wrapper.setPadding(0, 0, 0, 24);
         wrapper.setClickable(true);
 
-        // ---- DELETE OVERLAY ----
+        LinearLayout.LayoutParams wrapperParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+        wrapper.setLayoutParams(wrapperParams);
+
+        // -----------------------------
+        // DRAG HANDLE (≡)
+        // -----------------------------
+        TextView dragHandle = new TextView(this);
+        dragHandle.setText("≡");
+        dragHandle.setTextSize(22);
+        dragHandle.setTextColor(Color.DKGRAY);
+        dragHandle.setPadding(24, 12, 24, 12);
+        dragHandle.setVisibility(View.GONE);
+        dragHandle.setTag("DRAG_HANDLE");
+
+        dragHandle.setOnTouchListener((v, event) -> {
+            if (currentMode != EditorMode.REORDER) return false;
+
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                ClipData data = ClipData.newPlainText("", "");
+                View.DragShadowBuilder shadow =
+                        new View.DragShadowBuilder(wrapper);
+                wrapper.startDragAndDrop(data, shadow, wrapper, 0);
+                return true;
+            }
+            return false;
+        });
+
+        // -----------------------------
+        // DELETE OVERLAY (big tap area)
+        // -----------------------------
         TextView deleteOverlay = new TextView(this);
         deleteOverlay.setLayoutParams(
                 new LinearLayout.LayoutParams(
@@ -360,20 +437,26 @@ public class CreateNoteActivity extends AppCompatActivity {
         deleteOverlay.setVisibility(View.GONE);
         deleteOverlay.setTag("DELETE_OVERLAY");
 
-
-        // Wrapper click
+        // -----------------------------
+        // CLICK HANDLING (DELETE MODE)
+        // -----------------------------
         wrapper.setOnClickListener(v -> {
             if (currentMode == EditorMode.DELETE) {
                 confirmDelete(wrapper);
             }
         });
 
+        // -----------------------------
+        // ASSEMBLE VIEW
+        // -----------------------------
+        wrapper.addView(dragHandle);
         wrapper.addView(innerBlock);
         wrapper.addView(deleteOverlay);
 
         blocks.add(wrapper);
         blocksContainer.addView(wrapper);
     }
+
 
 
     private void confirmDelete(View wrapper) {
@@ -531,6 +614,26 @@ public class CreateNoteActivity extends AppCompatActivity {
 
         return v;
     }
+
+    private void showDragHandles(boolean show) {
+        for (View wrapper : blocks) {
+            View handle = wrapper.findViewWithTag("DRAG_HANDLE");
+            if (handle != null) {
+                handle.setVisibility(show ? View.VISIBLE : View.GONE);
+            }
+        }
+    }
+
+    private int getDropIndex(float y) {
+        for (int i = 0; i < blocksContainer.getChildCount(); i++) {
+            View child = blocksContainer.getChildAt(i);
+            if (y < child.getBottom()) {
+                return i;
+            }
+        }
+        return blocksContainer.getChildCount();
+    }
+
 
 
 }
