@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="#1C1C1C">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Select Mode"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:layout_marginBottom="16dp" />
+
+    <Button
+        android:id="@+id/modeEdit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Edit Mode"
+        android:textColor="@color/black"
+        android:backgroundTint="@color/grey"
+        android:layout_marginBottom="8dp" />
+
+    <Button
+        android:id="@+id/modeDelete"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Delete Mode"
+        android:textColor="@color/black"
+        android:backgroundTint="@color/grey"
+        android:layout_marginBottom="8dp" />
+
+    <Button
+        android:id="@+id/modeReorder"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Reorder Mode"
+        android:textColor="@color/black"
+        android:backgroundTint="@color/grey" />
+
+</LinearLayout>

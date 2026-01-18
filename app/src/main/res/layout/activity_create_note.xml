@@ -39,7 +39,6 @@
             android:textSize="18sp" />
 
         <!-- BLOCK CONTAINER -->
-        <!-- Blocks (text / checklist) will be added dynamically here -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -51,32 +50,53 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingBottom="80dp" />
+                android:paddingBottom="16dp" />
         </ScrollView>
-
-        <!-- SAVE BUTTON -->
-        <Button
-            android:id="@+id/saveNoteButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/grey"
-            android:elevation="4dp"
-            android:text="Save Note"
-            android:textColor="@color/black" />
     </LinearLayout>
 
-    <!-- FLOATING + BUTTON -->
-    <Button
-        android:id="@+id/addBlockButton"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="20dp"
-        android:backgroundTint="@color/grey"
+    <!-- BOTTOM TOOLBAR -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_gravity="bottom"
+        android:orientation="horizontal"
+        android:background="#1C1C1C"
         android:elevation="8dp"
-        android:text="+"
-        android:textSize="28sp"
-        android:textColor="@color/black" />
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <!-- MODE SWITCH  -->
+        <Button
+            android:id="@+id/modeButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="Mode"
+            android:textColor="@color/black"
+            android:backgroundTint="@color/grey" />
+
+        <!-- SAVE -->
+        <Button
+            android:id="@+id/saveNoteButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:text="Save"
+            android:textColor="@color/black"
+            android:backgroundTint="@color/grey" />
+
+        <!-- ADD BLOCK -->
+        <Button
+            android:id="@+id/addBlockButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="+"
+            android:textSize="24sp"
+            android:textColor="@color/black"
+            android:backgroundTint="@color/grey" />
+    </LinearLayout>
 
 </FrameLayout>
