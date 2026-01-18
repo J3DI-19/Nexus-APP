@@ -170,7 +170,7 @@ public class CreateNoteActivity extends AppCompatActivity {
         noteTitleInput.setEnabled(enabled);
 
         for (View wrapper : blocks) {
-            View block = ((LinearLayout) wrapper).getChildAt(0);
+            View block = ((LinearLayout) wrapper).getChildAt(1);
 
             if (block instanceof EditText) {
                 block.setEnabled(enabled);
@@ -190,12 +190,10 @@ public class CreateNoteActivity extends AppCompatActivity {
     // -----------------------------
     private void highlightBlocksForDelete() {
         for (View wrapper : blocks) {
-            wrapper.setBackground(createRedBorderDrawable());
+            wrapper.setBackground(createDeleteHighlightDrawable());
 
-            View overlay = wrapper.findViewWithTag("DELETE_OVERLAY");
-            if (overlay != null) {
-                overlay.setVisibility(View.VISIBLE);
-            }
+            View chip = wrapper.findViewWithTag("DELETE_CHIP");
+            if (chip != null) chip.setVisibility(View.VISIBLE);
         }
     }
 
@@ -203,20 +201,9 @@ public class CreateNoteActivity extends AppCompatActivity {
         for (View wrapper : blocks) {
             wrapper.setBackground(null);
 
-            View overlay = wrapper.findViewWithTag("DELETE_OVERLAY");
-            if (overlay != null) {
-                overlay.setVisibility(View.GONE);
-            }
+            View chip = wrapper.findViewWithTag("DELETE_CHIP");
+            if (chip != null) chip.setVisibility(View.GONE);
         }
-    }
-
-
-    private GradientDrawable createRedBorderDrawable() {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(Color.TRANSPARENT);
-        d.setStroke(4, Color.RED);
-        d.setCornerRadius(12);
-        return d;
     }
 
     // -----------------------------
@@ -422,20 +409,16 @@ public class CreateNoteActivity extends AppCompatActivity {
         // -----------------------------
         // DELETE OVERLAY (big tap area)
         // -----------------------------
-        TextView deleteOverlay = new TextView(this);
-        deleteOverlay.setLayoutParams(
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.MATCH_PARENT
-                )
-        );
-        deleteOverlay.setText("✕");
-        deleteOverlay.setTextSize(32);
-        deleteOverlay.setTextColor(Color.RED);
-        deleteOverlay.setGravity(Gravity.CENTER);
-        deleteOverlay.setBackground(createDeleteOverlayDrawable());
-        deleteOverlay.setVisibility(View.GONE);
-        deleteOverlay.setTag("DELETE_OVERLAY");
+        TextView deleteChip = new TextView(this);
+        deleteChip.setText("Delete");
+        deleteChip.setTextSize(12);
+        deleteChip.setTextColor(Color.WHITE);
+        deleteChip.setPadding(20, 8, 20, 8);
+        deleteChip.setBackground(createDeleteChipDrawable());
+        deleteChip.setVisibility(View.GONE);
+        deleteChip.setTag("DELETE_CHIP");
+
+        deleteChip.setOnClickListener(v -> confirmDelete(wrapper));
 
         // -----------------------------
         // CLICK HANDLING (DELETE MODE)
@@ -451,7 +434,7 @@ public class CreateNoteActivity extends AppCompatActivity {
         // -----------------------------
         wrapper.addView(dragHandle);
         wrapper.addView(innerBlock);
-        wrapper.addView(deleteOverlay);
+        wrapper.addView(deleteChip);
 
         blocks.add(wrapper);
         blocksContainer.addView(wrapper);
@@ -467,7 +450,7 @@ public class CreateNoteActivity extends AppCompatActivity {
         String title = noteTitleInput.getText().toString().trim();
         logTitle = title.isEmpty() ? "Untitled note" : title;
 
-        View block = ((LinearLayout) wrapper).getChildAt(0);
+        View block = ((LinearLayout) wrapper).getChildAt(1);
 
         if (block instanceof EditText) {
 
@@ -540,7 +523,7 @@ public class CreateNoteActivity extends AppCompatActivity {
 
         int pos = 0;
         for (View wrapper : blocks) {
-            View block = ((LinearLayout) wrapper).getChildAt(0);
+            View block = ((LinearLayout) wrapper).getChildAt(1);
 
             if (block instanceof EditText) {
                 String t = ((EditText) block).getText().toString().trim();
@@ -587,11 +570,10 @@ public class CreateNoteActivity extends AppCompatActivity {
         button.setBackground(border);
     }
 
-    private GradientDrawable createDeleteOverlayDrawable() {
+    private GradientDrawable createDeleteChipDrawable() {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(Color.parseColor("#33FF0000")); // translucent red
-        d.setStroke(4, Color.RED);
-        d.setCornerRadius(12);
+        d.setColor(Color.parseColor("#D32F2F"));
+        d.setCornerRadius(20);
         return d;
     }
 
@@ -634,6 +616,12 @@ public class CreateNoteActivity extends AppCompatActivity {
         return blocksContainer.getChildCount();
     }
 
+    private GradientDrawable createDeleteHighlightDrawable() {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(Color.parseColor("#1AFF3B30")); // soft danger tint
+        d.setCornerRadius(12);
+        return d;
+    }
 
 
 }
